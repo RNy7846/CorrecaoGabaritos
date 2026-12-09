@@ -1,0 +1,108 @@
+# Gabaritos
+
+Correção de provas de múltipla escolha pelo navegador. O sistema gera cartões-resposta com QR Code,
+lê as fotos dos cartões preenchidos e monta a planilha de notas.
+
+Tudo roda no navegador. Não há servidor nem login, e os dados (nomes, fotos e notas) ficam salvos
+apenas no computador de quem usa. Por isso o site pode ser hospedado no GitHub Pages.
+
+- Manual de uso: [docs/USO.md](docs/USO.md)
+- Testes da leitura com imagens simuladas: [docs/BENCHMARK_OMR.md](docs/BENCHMARK_OMR.md)
+
+## Funcionamento
+
+São três menus: Avaliações, Turmas e Configurações. As turmas 1º, 2º e 3º ano (A, B e C) já vêm
+cadastradas. Cada avaliação tem quatro etapas:
+
+1. Gabarito: respostas corretas (dá para digitar a sequência, por exemplo `ACEBDABCDE`).
+2. Cartões: PDF A4 com um cartão por estudante, com nome e QR Code.
+3. Correção: pela câmera (o app reconhece o cartão e tira a foto sozinho quando a folha inteira
+   está enquadrada) ou enviando arquivos de foto. A leitura roda em segundo plano e só pede revisão
+   quando há dúvida (marcação dupla ou fraca, rasura, QR ilegível, foto repetida).
+4. Notas: conferência e planilha Excel (uma aba por turma e um resumo) ou CSV.
+
+## Publicação no GitHub Pages
+
+```
+git init
+git add .
+git commit -m "Primeira versão"
+git branch -M main
+git remote add origin https://github.com/SEU_USUARIO/gabaritos.git
+git push -u origin main
+```
+
+Depois, no repositório: Settings > Pages > Source: GitHub Actions. O workflow em
+`.github/workflows/pages.yml` roda os testes, gera a versão final e publica. O endereço fica no
+formato `https://SEU_USUARIO.github.io/gabaritos/`.
+
+Na conta gratuita do GitHub o Pages só funciona com repositório público. Apenas o código fica
+visível; os dados dos alunos nunca saem do navegador.
+
+Depois do primeiro acesso o site também abre sem internet.
+
+## Desenvolvimento
+
+Requer Node.js 20 ou superior.
+
+```
+npm install
+npm run dev
+```
+
+O app abre em http://localhost:5173. Para gerar a versão final: `npm run build` (pasta `dist/`).
+
+## Testes
+
+```
+npm test
+```
+
+- `testes/unidade.test.ts`: cálculo de notas (pesos, questões anuladas, arredondamento, mais de uma
+  resposta aceita, nota alterada), reconhecimento de turmas, importação, layout do cartão, QR,
+  classificação das marcações e homografia.
+- `testes/planilha.test.ts`: planilha XLSX e CSV.
+- `testes/camera.test.ts`: reconhecimento do cartão no modo câmera, na resolução do vídeo.
+- `testes/omr-benchmark.test.ts`: leitura completa sobre fotos simuladas. Só roda se as imagens
+  existirem. Para gerá-las (precisa de Python 3):
+
+```
+$env:GERAR_FIXTURES = "1"; npx vitest run testes/gerar-fixtures.test.ts; Remove-Item Env:GERAR_FIXTURES
+python -m venv testes/py/.venv
+testes/py/.venv/Scripts/pip install -r testes/py/requirements.txt
+testes/py/.venv/Scripts/python testes/py/sintetico.py
+npm test
+```
+
+Com 38 imagens simuladas em 12 condições (inclinada, girada, sombra, pouca luz, amassada etc.), o QR
+foi lido em 97,4% dos casos e nenhuma resposta errada foi aceita automaticamente. Todas as marcações
+ambíguas foram para revisão. Esses números são de imagens simuladas; antes de usar numa prova,
+teste com cartões impressos e fotos do seu celular.
+
+## Estrutura
+
+```
+src/
+  db/          banco local (IndexedDB com Dexie), turmas padrão, configurações
+  domain/      notas, planilhas, importação, QR, PDF dos cartões, resultados
+  omr/         leitura dos cartões: quadrados de referência, homografia, QR, bolhas, Web Worker
+  services/    fila de correção, ações, backup
+  pages/       telas
+  components/  menu, etapas, importação de planilha, componentes visuais
+public/sw.js   cache para uso sem internet
+testes/        testes (Vitest) e gerador de fotos simuladas (Python)
+```
+
+## Limitações
+
+- Os dados ficam no navegador onde foram criados. Limpar os dados do site, usar outro navegador ou
+  outro computador começa tudo do zero. Faça backup em Configurações; o mesmo arquivo restaura tudo
+  em outro computador.
+- Um cartão só é reconhecido no navegador onde foi gerado ou depois de restaurar o backup.
+- Não use em janela anônima.
+- A câmera só funciona com o site aberto por https (o GitHub Pages já é) ou em localhost.
+- Celular e computador têm dados separados. Para corrigir pelo celular é preciso levar os dados
+  para ele pelo backup (veja o manual).
+- Fotos HEIC do iPhone dependem do navegador. Prefira JPG (opção "Mais compatível" na câmera).
+- A sensibilidade da leitura foi calibrada com imagens simuladas. Só altere os valores em
+  Configurações > Avançado depois de testar com fotos reais.
