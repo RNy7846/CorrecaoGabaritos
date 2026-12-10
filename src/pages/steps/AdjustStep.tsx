@@ -33,7 +33,7 @@ export default function AdjustStep({ ev }: { ev: Evaluation }) {
   };
   const duplicate = async () => {
     const id = newId();
-    await db.evaluations.add({ ...ev, id, title: `${ev.title} (cópia)`, createdAt: now(), archived: false, sentAt: undefined, importedAt: undefined, history: [{ at: now(), text: `Duplicada de "${ev.title}"` }] });
+    await db.evaluations.add({ ...ev, id, title: `${ev.title} (cópia)`, createdAt: now(), archived: false, importedAt: undefined, history: [{ at: now(), text: `Duplicada de "${ev.title}"` }] });
     t.ok("Avaliação duplicada (com o mesmo gabarito).");
     nav(`/avaliacoes/${id}?aba=gabarito`);
   };

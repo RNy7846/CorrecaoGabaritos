@@ -9,12 +9,12 @@ export const useMode = () => useContext(ModeContext);
 export const MODE_INFO: Record<Mode, { title: string; text: string; icon: typeof School }> = {
   coordenacao: {
     title: "Coordenação",
-    text: "Cadastra as turmas, cria as avaliações, imprime os cartões dos estudantes e envia o arquivo de cada avaliação para o professor.",
+    text: "Cadastra as turmas, cria as avaliações e imprime os cartões. Cada turma leva uma folha com os dados para o professor.",
     icon: School,
   },
   professor: {
     title: "Professor",
-    text: "Recebe o arquivo da avaliação enviado pela coordenação, corrige os cartões pela câmera ou por fotos e baixa a planilha de notas.",
+    text: "Lê a folha da turma entregue pela coordenação, corrige os cartões pela câmera ou por fotos e baixa a planilha de notas.",
     icon: ClipboardList,
   },
 };
@@ -52,7 +52,7 @@ export function ChooseMode() {
       <div className="mt-6">
         <ModeOptions busy={busy} onPick={async (m) => { setBusy(true); await setMode(m); }} />
       </div>
-      <p className="mt-6 text-xs text-slate-500">Os dados ficam só neste aparelho. A coordenação passa as avaliações para o professor por um arquivo.</p>
+      <p className="mt-6 text-xs text-slate-500">Os dados ficam só neste aparelho. A coordenação passa as avaliações para o professor pela folha da turma, impressa junto com os cartões.</p>
     </div>
   );
 }

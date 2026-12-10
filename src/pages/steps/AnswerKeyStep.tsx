@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { Save } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ScanLine, Save } from "lucide-react";
 import { db, type Evaluation, type KeyItem } from "../../db/db";
 import { addHistory } from "../../services/actions";
-import { Button, Card, Field, Input, Table, cx, td, th, useToast } from "../../components/ui";
+import { readImageOnce } from "../../services/processing";
+import { MASK_PREFIX, maskPayload, parseToken } from "../../domain/qr";
+import { Alert, Button, Card, Field, Input, Table, cx, td, th, useToast } from "../../components/ui";
 
 type Row = { q: number; correct: string[]; weight: number; annulled: boolean };
 
@@ -17,6 +19,9 @@ export default function AnswerKeyStep({ ev }: { ev: Evaluation }) {
   const [rows, setRows] = useState<Row[]>(() => fromKey(ev.key));
   const [seq, setSeq] = useState("");
   const [dirty, setDirty] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [check, setCheck] = useState<number[]>([]);
+  const maskRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!dirty) setRows(fromKey(ev.key));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -32,6 +37,28 @@ export default function AnswerKeyStep({ ev }: { ev: Evaluation }) {
     const s = seq.toUpperCase().replace(/[^A-H]/g, "");
     edit((rs) => rs.map((r, i) => (s[i] && letters.includes(s[i]) ? { ...r, correct: [s[i]] } : r)));
   };
+  const readMask = async (file?: File) => {
+    if (!file) return;
+    setReading(true);
+    try {
+      const res = await readImageOnce(file, ev);
+      if (!res.ok) throw new Error(res.message);
+      if (res.qrText && parseToken(res.qrText)) throw new Error("Esta é a foto de um cartão de estudante. Fotografe a máscara do gabarito.");
+      if (res.qrText?.startsWith(MASK_PREFIX) && res.qrText !== maskPayload(ev.id)) throw new Error("Esta máscara é de outra avaliação.");
+      const doubt = res.answers.filter((a) => a.needsReview || !a.detected).map((a) => a.q);
+      edit((rs) => rs.map((r) => {
+        const a = res.answers.find((x) => x.q === r.q);
+        return a && a.detected ? { ...r, correct: a.detected.split(",").filter((l) => letters.includes(l)) } : r;
+      }));
+      setCheck(doubt);
+      if (!res.qrText) t.warn("O QR Code da máscara não foi lido. Confira se a foto é da máscara desta avaliação.");
+      t.ok(doubt.length ? "Máscara lida. Confira as questões destacadas e salve." : "Máscara lida. Confira e clique em Salvar gabarito.");
+    } catch (e) {
+      t.err(e);
+    } finally {
+      setReading(false);
+    }
+  };
   const missing = rows.filter((r) => !r.annulled && !r.correct.length).length;
   const total = useMemo(() => rows.filter((r) => !r.annulled).reduce((a, r) => a + (Number(r.weight) || 0), 0), [rows]);
 
@@ -42,11 +69,18 @@ export default function AnswerKeyStep({ ev }: { ev: Evaluation }) {
     await db.evaluations.update(ev.id, { key: rows.map((r) => ({ q: r.q, correct: r.correct.join(","), weight: Number(r.weight) || 0, annulled: r.annulled })) });
     await addHistory(ev.id, ev.key ? "Gabarito alterado (notas recalculadas)" : "Gabarito cadastrado");
     setDirty(false);
+    setCheck([]);
     t.ok(ev.key ? "Gabarito atualizado. As notas foram recalculadas." : "Gabarito salvo.");
   };
 
   return (
     <Card title="Respostas corretas" actions={<Button icon={<Save className="h-4 w-4" />} onClick={save} disabled={missing > 0 || !dirty}>{ev.key && !dirty ? "Salvo" : "Salvar gabarito"}</Button>}>
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 p-3">
+        <Button variant="secondary" icon={<ScanLine className="h-4 w-4" />} loading={reading} onClick={() => maskRef.current?.click()}>Ler a máscara</Button>
+        <span className="text-xs text-slate-500">Fotografe a máscara do gabarito (a folha que vem antes dos cartões, com as respostas certas pintadas) e confira o resultado antes de salvar.</span>
+        <input ref={maskRef} type="file" accept="image/*" className="hidden" onChange={(e) => { readMask(e.target.files?.[0]); e.target.value = ""; }} />
+      </div>
+      {check.length > 0 && <div className="mb-4"><Alert tone="amber">Confira na máscara as questões {check.join(", ")}: marcação fraca, dupla ou em branco.</Alert></div>}
       <div className="mb-4 flex flex-wrap items-end gap-2">
         <Field label="Preenchimento rápido" hint={`Digite as respostas em sequência, ex.: ${"ACEBDABCDE".slice(0, Math.min(10, ev.numQuestions))}`} className="flex-1">
           <Input value={seq} onChange={(x) => setSeq(x.target.value)} placeholder="ACEBD..." />
@@ -62,7 +96,7 @@ export default function AnswerKeyStep({ ev }: { ev: Evaluation }) {
           <thead className="sticky top-0"><tr><th className={th}>Questão</th><th className={th}>Resposta correta</th><th className={th}>Valor</th><th className={th}>Anulada</th></tr></thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((r) => (
-              <tr key={r.q} className={r.annulled ? "bg-slate-50 opacity-70" : ""}>
+              <tr key={r.q} className={r.annulled ? "bg-slate-50 opacity-70" : check.includes(r.q) ? "bg-amber-50" : ""}>
                 <td className={td + " font-semibold tabular-nums"}>{String(r.q).padStart(2, "0")}</td>
                 <td className={td}>
                   <div className="flex gap-1">

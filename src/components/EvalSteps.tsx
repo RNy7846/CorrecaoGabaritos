@@ -5,13 +5,12 @@ import { Check } from "lucide-react";
 import { db, type Evaluation, type Mode } from "../db/db";
 import { Select, cx } from "./ui";
 
-export type StepKey = "gabarito" | "cartoes" | "correcao" | "notas" | "envio";
+export type StepKey = "gabarito" | "cartoes" | "correcao" | "notas";
 export type Step = { key: StepKey; label: string; hint: string; optional?: boolean };
 
 const COORD_STEPS: Step[] = [
-  { key: "cartoes", label: "Cartões", hint: "Gerar e imprimir" },
-  { key: "gabarito", label: "Gabarito", hint: "Opcional", optional: true },
-  { key: "envio", label: "Envio", hint: "Arquivo para o professor" },
+  { key: "gabarito", label: "Gabarito", hint: "Opcional, vai na máscara", optional: true },
+  { key: "cartoes", label: "Cartões", hint: "Folha da turma, máscara e cartões" },
 ];
 const TEACHER_STEPS: Step[] = [
   { key: "gabarito", label: "Gabarito", hint: "Respostas corretas" },
@@ -21,7 +20,7 @@ const TEACHER_STEPS: Step[] = [
 
 export const stepsFor = (mode: Mode): Step[] => (mode === "professor" ? TEACHER_STEPS : COORD_STEPS);
 
-export type Counts = { hasKey: boolean; sent: boolean; sheets: number; scans: number; queued: number; attention: number; corrected: number };
+export type Counts = { hasKey: boolean; sheets: number; scans: number; queued: number; attention: number; corrected: number };
 
 export async function countsFor(ev: Evaluation): Promise<Counts> {
   const [sheets, scans] = await Promise.all([
@@ -31,7 +30,6 @@ export async function countsFor(ev: Evaluation): Promise<Counts> {
   const by = (...st: string[]) => scans.filter((s) => st.includes(s.status)).length;
   return {
     hasKey: !!ev.key,
-    sent: !!ev.sentAt,
     sheets,
     scans: scans.filter((s) => !["discarded", "superseded"].includes(s.status)).length,
     queued: by("queued", "processing"),
@@ -51,8 +49,6 @@ export function stepDone(key: StepKey, c?: Counts): boolean {
       return c.hasKey;
     case "cartoes":
       return c.sheets > 0;
-    case "envio":
-      return c.sent;
     case "correcao":
     case "notas":
       return c.scans > 0 && c.queued === 0 && c.attention === 0 && (key === "correcao" || c.hasKey);
@@ -72,7 +68,7 @@ export function StepBar({ steps, counts, current, onSelect, compact }: { steps: 
     );
   }
   return (
-    <nav className="mb-6 grid gap-2 sm:grid-cols-3" aria-label="Etapas da avaliação">
+    <nav className={cx("mb-6 grid gap-2", steps.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3")} aria-label="Etapas da avaliação">
       {steps.map((s, i) => {
         const done = stepDone(s.key, counts);
         const active = current === s.key;

@@ -10,8 +10,8 @@ export type OMRParams = {
 };
 export const DEFAULT_OMR: OMRParams = { filledMin: 0.7, blankMax: 0.15, erasureMin: 0.2, reviewConfidence: 0.85, minSharpness: 25 };
 
-/** Coordenação: cadastra turmas, gera e imprime os cartões e envia o arquivo da avaliação ao professor.
- *  Professor: recebe esse arquivo, corrige os cartões e baixa a planilha de notas. */
+/** Coordenação: cadastra turmas, cria as avaliações e imprime os cartões com a folha da turma.
+ *  Professor: lê a folha da turma, corrige os cartões e baixa a planilha de notas. */
 export type Mode = "coordenacao" | "professor";
 export const MODE_LABEL: Record<Mode, string> = { coordenacao: "Coordenação", professor: "Professor" };
 
@@ -41,9 +41,7 @@ export type Evaluation = {
   createdAt: string;
   archived?: boolean;
   history: { at: string; text: string }[];
-  /** Quando o arquivo para o professor foi gerado pela última vez (coordenação). */
-  sentAt?: string;
-  /** Quando a avaliação foi recebida da coordenação (professor). */
+  /** Quando a avaliação foi recebida pela folha da turma (professor). */
   importedAt?: string;
 };
 

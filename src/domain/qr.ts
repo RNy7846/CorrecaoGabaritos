@@ -39,3 +39,31 @@ export function qrMatrix(text: string): boolean[][] {
   }
   return m;
 }
+
+/** QR da máscara do gabarito: "GBM:" + 16 caracteres derivados do código da avaliação. */
+export const MASK_PREFIX = "GBM:";
+export function maskPayload(evaluationId: string): string {
+  const hex = evaluationId.replace(/[^0-9a-f]/gi, "").padEnd(20, "0").slice(0, 20);
+  let bits = "";
+  for (const h of hex) bits += parseInt(h, 16).toString(2).padStart(4, "0");
+  let out = "";
+  for (let i = 0; i < 80; i += 5) out += TOKEN_ALPHABET[parseInt(bits.slice(i, i + 5), 2)];
+  return MASK_PREFIX + out;
+}
+
+/** Matriz de um QR com dados binários (modo byte, versão automática, correção M). */
+export function qrMatrixBytes(bytes: Uint8Array): boolean[][] {
+  const qr = qrcode(0, "M");
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  qr.addData(s, "Byte");
+  qr.make();
+  const n = qr.getModuleCount();
+  const m: boolean[][] = [];
+  for (let r = 0; r < n; r++) {
+    const row: boolean[] = [];
+    for (let c = 0; c < n; c++) row.push(qr.isDark(r, c));
+    m.push(row);
+  }
+  return m;
+}

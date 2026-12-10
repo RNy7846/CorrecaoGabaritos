@@ -220,7 +220,7 @@ function AssignPanel({ evId, scanId }: { evId: string; scanId: string }) {
   const list = (sheets ?? []).filter((s) => !q || (s.studentName + s.registration + s.shortCode + s.classroomName).toLowerCase().includes(q.toLowerCase().replace("-", "")));
   return (
     <Card className="mb-4" title={<span className="flex items-center gap-2"><UserCheck className="h-4 w-4" /> De quem é este cartão?</span>}>
-      <p className="mb-3 text-sm text-slate-600">O QR Code não pôde ser lido. Veja na foto o <b>nome</b> (ou o <b>código</b> abaixo do QR, ex.: ABCD-2345) e escolha o estudante. As respostas já foram lidas.</p>
+      <p className="mb-3 text-sm text-slate-600">O cartão não foi reconhecido (QR ilegível ou cartão que não estava na folha da turma, como uma nova via). Veja na foto o <b>nome</b> (ou o <b>código</b> abaixo do QR, ex.: ABCD-2345) e escolha o estudante. As respostas já foram lidas.</p>
       <Input placeholder="Buscar por nome, turma ou código" value={q} onChange={(e) => setQ(e.target.value)} className="mb-3" />
       <div className="max-h-60 overflow-auto">
         {!list.length ? <p className="text-sm text-slate-500">Nenhum cartão aguardando foto corresponde à busca.</p> : (

@@ -1,8 +1,9 @@
 // Operações do professor: cartões, revisão, duplicidades, gabarito e notas.
 import { db, getSettings, newId, now, type Evaluation, type Scan, type Sheet } from "../db/db";
 import { parseLetters } from "../domain/grading";
-import { newShortCode, newToken } from "../domain/qr";
-import type { SheetPrint } from "../domain/sheetPdf";
+import { maskPayload, newShortCode, newToken, qrMatrixBytes } from "../domain/qr";
+import { QRS_PER_PAGE, coverData, encodeCover } from "../domain/cover";
+import type { PdfPage, SheetPrint } from "../domain/sheetPdf";
 import { LAYOUT_VERSION, LETTERS, computeLayout } from "../omr/layout";
 import { activeScanFor, startProcessing } from "./processing";
 
@@ -43,16 +44,42 @@ export async function ensureSheets(ev: Evaluation, classroomIds = ev.classroomId
   return created;
 }
 
-export async function sheetsPdf(ev: Evaluation, sheets: Sheet[]): Promise<Blob> {
+/** PDF para imprimir. Com `withCover`, cada turma começa pela folha da turma (dados para o aparelho do
+ *  professor) e pela máscara do gabarito; com `coverOnly`, só essas duas folhas, sem os cartões. */
+export async function sheetsPdf(ev: Evaluation, sheets: Sheet[], opts: { withCover?: boolean; coverOnly?: boolean } = {}): Promise<Blob> {
   const s = await getSettings();
-  const items: SheetPrint[] = sheets.map((sh) => ({
+  const card = (sh: Sheet): SheetPrint => ({
     school: s.schoolName, evaluationTitle: ev.title, subject: ev.subject, appliedOn: ev.appliedOn, instructions: ev.instructions,
     studentName: sh.studentName, registration: sh.registration, classroomName: sh.classroomName, token: sh.token,
     shortCode: sh.shortCode, numQuestions: sh.numQuestions, numAlternatives: sh.numAlternatives,
-  }));
+  });
+  const pages: PdfPage[] = [];
+  const classOrder = [...new Set(sheets.map((sh) => sh.classroomId))];
+  for (const cid of classOrder) {
+    const list = sheets.filter((sh) => sh.classroomId === cid);
+    if (opts.withCover || opts.coverOnly) {
+      const cls = (await db.classrooms.get(cid)) ?? { id: cid, name: list[0].classroomName };
+      const all = (await db.sheets.where("evaluationId").equals(ev.id).toArray()).filter((sh) => sh.classroomId === cid && !sh.revokedAt);
+      const chunks = await encodeCover(coverData(ev, cls, all, s.schoolName));
+      const qrs = chunks.map(qrMatrixBytes);
+      const nPages = Math.ceil(qrs.length / QRS_PER_PAGE);
+      for (let p = 0; p < nPages; p++) {
+        pages.push({
+          kind: "cover", school: s.schoolName, evaluationTitle: ev.title, subject: ev.subject, appliedOn: ev.appliedOn,
+          classroomName: cls.name, students: all.length, numQuestions: ev.numQuestions, withKey: !!ev.key,
+          qrs: qrs.slice(p * QRS_PER_PAGE, (p + 1) * QRS_PER_PAGE), first: p * QRS_PER_PAGE + 1, totalQrs: qrs.length, page: p + 1, pages: nPages,
+        });
+      }
+      pages.push({
+        ...card(list[0]), studentName: "", registration: "", classroomName: cls.name,
+        mask: { qrText: maskPayload(ev.id), key: ev.key },
+      });
+    }
+    if (!opts.coverOnly) pages.push(...list.map(card));
+  }
   const { renderSheetsPdf } = await import("../domain/sheetPdf");
-  const doc = renderSheetsPdf(items, ev.title);
-  await db.sheets.bulkUpdate(sheets.map((sh) => ({ key: sh.id, changes: { printCount: sh.printCount + 1 } })));
+  const doc = renderSheetsPdf(pages, ev.title);
+  if (!opts.coverOnly) await db.sheets.bulkUpdate(sheets.map((sh) => ({ key: sh.id, changes: { printCount: sh.printCount + 1 } })));
   return doc.output("blob");
 }
 

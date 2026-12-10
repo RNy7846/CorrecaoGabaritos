@@ -4,6 +4,7 @@
 import { db, getSettings, newId, now, type Scan } from "../db/db";
 import type { WorkerRequest, WorkerResponse } from "../omr/worker";
 import { ACTIVE } from "../domain/results";
+import { MASK_PREFIX } from "../domain/qr";
 
 const IMAGE_TYPES = /^image\/(jpeg|png|webp|bmp|gif|heic|heif|tiff)$/i;
 
@@ -122,13 +123,15 @@ async function processOne(scan: Scan) {
     await db.blobs.put({ id: `${scan.id}:overlay`, blob: res.overlay });
     Object.assign(patch, { answers: res.answers, quality: res.quality, warnings: res.warnings, errorMessage: undefined });
     if (!res.token) {
-      Object.assign(patch, res.qrText
-        ? { status: "error", errorMessage: "O QR Code lido não é de um cartão deste aplicativo." }
-        : { status: "unidentified", errorMessage: "QR Code não lido. Identifique o estudante pelo nome impresso no cartão." });
+      Object.assign(patch, res.qrText?.startsWith(MASK_PREFIX)
+        ? { status: "error", errorMessage: "Esta é a máscara do gabarito, não um cartão de estudante. Leia a máscara na etapa Gabarito." }
+        : res.qrText
+          ? { status: "error", errorMessage: "O QR Code lido não é de um cartão deste aplicativo." }
+          : { status: "unidentified", errorMessage: "QR Code não lido. Identifique o estudante pelo nome impresso no cartão." });
     } else {
       const sheet = await db.sheets.where("token").equals(res.token).first();
       if (!sheet) {
-        Object.assign(patch, { status: "error", errorMessage: "Cartão não encontrado neste aparelho. Receba o arquivo desta avaliação enviado pela coordenação (ou restaure o backup)." });
+        Object.assign(patch, { status: "unidentified", errorMessage: "Cartão não reconhecido neste aparelho (uma nova via, ou de uma turma cuja folha ainda não foi lida). Escolha o estudante pelo nome impresso no cartão." });
       } else if (sheet.evaluationId !== scan.evaluationId) {
         const other = await db.evaluations.get(sheet.evaluationId);
         Object.assign(patch, { status: "error", errorMessage: `Este cartão é de outra avaliação${other ? ` ("${other.title}")` : ""}.` });
@@ -149,6 +152,12 @@ async function processOne(scan: Scan) {
     await db.scans.update(scan.id, patch);
     await db.blobs.delete(`${scan.id}:input`);
   });
+}
+
+/** Lê uma única imagem (por exemplo, a máscara do gabarito) sem colocá-la na fila de correção. */
+export async function readImageOnce(blob: Blob, ev: { numQuestions: number; numAlternatives: number }): Promise<WorkerResponse> {
+  const settings = await getSettings();
+  return runInWorker({ id: newId(), blob, numQuestions: ev.numQuestions, numAlternatives: ev.numAlternatives, params: settings.omr });
 }
 
 export async function activeScanFor(sheetId: string, excludeId?: string) {

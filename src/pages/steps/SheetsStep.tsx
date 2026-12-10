@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Download, Printer, RefreshCw, Search } from "lucide-react";
+import { Download, FileText, Printer, RefreshCw, Search } from "lucide-react";
 import { db, type Evaluation, type Sheet } from "../../db/db";
 import { formatShortCode } from "../../domain/qr";
 import { ACTIVE } from "../../domain/results";
@@ -41,7 +41,9 @@ export default function SheetsStep({ ev }: { ev: Evaluation }) {
     const n = await ensureSheets(ev, classroomIds);
     t.ok(n ? `${n} cartão(ões) gerado(s).` : "Todos os estudantes já têm cartão.");
   });
-  const pdf = (list: Sheet[], name: string) => run("pdf", async () => saveBlob(await sheetsPdf(ev, list), name));
+  const pdf = (list: Sheet[], name: string, opts: { withCover?: boolean; coverOnly?: boolean } = {}, key = "pdf") =>
+    run(key, async () => saveBlob(await sheetsPdf(ev, list, opts), name));
+  const base = fileBase(ev, label).replace(/^notas_/, "");
   const list = sheets.filter((s) => !filter || (s.studentName + s.registration + s.shortCode).toLowerCase().includes(filter.toLowerCase().replace("-", "")));
 
   return (
@@ -57,10 +59,15 @@ export default function SheetsStep({ ev }: { ev: Evaluation }) {
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-3">
-              <Button icon={<Download className="h-4 w-4" />} loading={busy === "pdf"} onClick={() => pdf(sheets, `cartoes_${fileBase(ev, label).replace(/^notas_/, "")}.pdf`)}>Baixar PDF para imprimir ({sheets.length})</Button>
+              <Button icon={<Download className="h-4 w-4" />} loading={busy === "pdf"} onClick={() => pdf(sheets, `cartoes_${base}.pdf`, { withCover: true })}>Baixar PDF para imprimir ({sheets.length})</Button>
+              <Button variant="secondary" icon={<FileText className="h-4 w-4" />} loading={busy === "cover"} onClick={() => pdf(sheets, `folha_da_turma_${base}.pdf`, { coverOnly: true }, "cover")}>Só a folha da turma e a máscara</Button>
               {missing > 0 && <Button variant="secondary" onClick={generate} loading={busy === "gen"}>Gerar para {missing} estudante(s) novo(s)</Button>}
             </div>
-            <p className="mt-3 text-xs text-slate-500">Imprima em A4, escala 100% ("tamanho real"), sem ajustar à página. Baixar de novo não muda os QR Codes.</p>
+            <div className="mt-3 space-y-1 text-xs text-slate-500">
+              <p>Imprima em A4, escala 100% ("tamanho real"), sem ajustar à página. Baixar de novo não muda os QR Codes.</p>
+              <p>Cada turma começa pela <b>folha da turma</b> e pela <b>máscara do gabarito</b>, que vão para o professor junto com os cartões. O professor lê a folha da turma com a câmera e o aparelho dele já reconhece os cartões. {ev.key ? "O gabarito cadastrado vai junto e a máscara sai preenchida." : "Sem gabarito cadastrado, a máscara sai em branco para o professor preencher."}</p>
+              <p>Se mudar o gabarito ou emitir nova via depois de imprimir, baixe de novo só a folha da turma e a máscara.</p>
+            </div>
           </>
         )}
       </Card>

@@ -232,9 +232,9 @@ export default function CameraScanner({ ev, onClose }: { ev: Evaluation; onClose
       stableRef.current = { token: null, center: null, count: 0 };
       return show({ text: "Aponte a câmera para um cartão", tone: "idle" });
     }
-    if (!r.token) return show({ text: "Este QR Code não é de um cartão deste aplicativo.", tone: "bad" });
+    if (!r.token) return show({ text: r.qrText.startsWith("GBM:") ? "Esta é a máscara do gabarito. Leia a máscara na etapa Gabarito." : "Este QR Code não é de um cartão deste aplicativo.", tone: "bad" });
     const { sheet } = await lookup(r.token);
-    if (!sheet) return show({ text: "Cartão não encontrado neste aparelho. Receba o arquivo da avaliação enviado pela coordenação.", tone: "bad" });
+    if (!sheet) return show({ text: "Cartão não reconhecido (nova via, ou turma cuja folha ainda não foi lida). Toque no botão para fotografar e escolha o estudante depois.", tone: "warn" });
     if (sheet.evaluationId !== ev.id) return show({ text: "Este cartão é de outra avaliação.", tone: "bad" });
     if (sheet.revokedAt) return show({ text: `Cartão cancelado de ${sheet.studentName} (foi emitida uma nova via).`, tone: "bad" });
     const name = sheet.studentName;

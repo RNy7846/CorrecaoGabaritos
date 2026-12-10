@@ -11,7 +11,6 @@ import SheetsStep from "./steps/SheetsStep";
 import CorrectionStep from "./steps/CorrectionStep";
 import GradesStep from "./steps/GradesStep";
 import AdjustStep from "./steps/AdjustStep";
-import SendStep from "./steps/SendStep";
 
 export default function EvaluationDetail() {
   const { id } = useParams();
@@ -54,7 +53,6 @@ export default function EvaluationDetail() {
       {tab === "cartoes" && <SheetsStep ev={ev} />}
       {tab === "correcao" && <CorrectionStep ev={ev} />}
       {tab === "notas" && <GradesStep ev={ev} />}
-      {tab === "envio" && <SendStep ev={ev} />}
       {tab === "ajustes" && <AdjustStep ev={ev} />}
       {next && (stepDone(tab as StepKey, counts) || steps[idx]?.optional) && (
         <div className="mt-6 flex justify-end">
