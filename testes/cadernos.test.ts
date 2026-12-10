@@ -2,7 +2,7 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import type { Evaluation } from "../src/db/db";
-import { CADERNOS, inSequence, resequence, sectionLegend, sectionOf, sectionRanges, totalQuestions, validateSections } from "../src/domain/cadernos";
+import { CADERNOS, inSequence, normalizeSections, resequence, sectionLegend, sectionOf, sectionRanges, totalQuestions, validateSections } from "../src/domain/cadernos";
 import { coverData, planImport } from "../src/domain/cover";
 import { buildCsv, buildXlsx } from "../src/domain/exportGrades";
 import { gradeFor, roundScore, scoreAnswers } from "../src/domain/grading";
@@ -35,6 +35,12 @@ describe("cadernos da escola", () => {
     expect(sectionLegend(lg)).toBe("01-10 Língua Espanhola · 11-25 Língua Portuguesa · 26-35 Língua Inglesa · 36-40 Arte · 41-45 Educação Física");
     // setas: troca a ordem e refaz em sequência, mantendo as quantidades
     expect(resequence([lg[1], lg[0]])).toEqual([{ name: "Língua Espanhola", from: 1, to: 10 }, { name: "Língua Portuguesa", from: 11, to: 25 }]);
+  });
+
+  it("converte avaliações salvas só com a quantidade de cada disciplina", () => {
+    const old = [{ name: "História", count: 15 }, { name: "Geografia", count: 10 }] as never;
+    expect(normalizeSections(old)).toEqual([{ name: "História", from: 1, to: 15 }, { name: "Geografia", from: 16, to: 25 }]);
+    expect(sectionRanges(old).map((r) => [r.from, r.to, r.count])).toEqual([[1, 15, 15], [16, 25, 10]]);
   });
 
   it("aponta buraco, sobreposição e total errado", () => {

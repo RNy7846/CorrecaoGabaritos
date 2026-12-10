@@ -1,3 +1,4 @@
+import { normalizeSections } from "../../domain/cadernos";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -15,7 +16,7 @@ export default function AdjustStep({ ev }: { ev: Evaluation }) {
   const teacher = useMode() === "professor";
   const locked = (useLiveQuery(() => db.sheets.where("evaluationId").equals(ev.id).count(), [ev.id]) ?? 0) > 0;
   const [v, setV] = useState<EvalForm>({
-    title: ev.title, subject: ev.subject ?? "", area: ev.area ?? "", sections: ev.sections ?? [], appliedOn: ev.appliedOn ?? "", numQuestions: ev.numQuestions, numAlternatives: ev.numAlternatives,
+    title: ev.title, subject: ev.subject ?? "", area: ev.area ?? "", sections: normalizeSections(ev.sections) ?? [], appliedOn: ev.appliedOn ?? "", numQuestions: ev.numQuestions, numAlternatives: ev.numAlternatives,
     instructions: ev.instructions ?? "", scaleMode: ev.scaleMode, scaleMax: ev.scaleMax, decimals: ev.decimals, rounding: ev.rounding,
     annulledPolicy: ev.annulledPolicy, classroomIds: ev.classroomIds,
   });

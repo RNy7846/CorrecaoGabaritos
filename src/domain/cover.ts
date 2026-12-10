@@ -3,7 +3,7 @@
 // (ou abre o PDF) e o aparelho dele passa a reconhecer os cartões da turma.
 import type { Classroom, Evaluation, KeyItem, Sheet, Student } from "../db/db";
 import { LAYOUT_VERSION } from "../omr/layout";
-import { validateSections } from "./cadernos";
+import { normalizeSections, validateSections } from "./cadernos";
 
 export const COVER_VERSION = 1;
 /** Bytes de dados por QR. Com o cabeçalho, cabe num QR versão 13 (69 módulos). */
@@ -39,7 +39,7 @@ export function coverData(ev: Evaluation, classroom: Pick<Classroom, "id" | "nam
     e: {
       id: ev.id, t: ev.title, s: ev.subject || undefined, d: ev.appliedOn || undefined, i: ev.instructions || undefined,
       q: ev.numQuestions, a: ev.numAlternatives, sm: ev.scaleMode, sx: ev.scaleMax, dc: ev.decimals, r: ev.rounding, ap: ev.annulledPolicy,
-      ar: ev.area || undefined, sec: ev.sections?.length ? ev.sections.map((s) => [s.name, s.from, s.to]) : undefined,
+      ar: ev.area || undefined, sec: ev.sections?.length ? normalizeSections(ev.sections)!.map((s) => [s.name, s.from, s.to]) : undefined,
     },
     sc: school,
     c: { id: classroom.id.slice(0, 16), n: classroom.name },

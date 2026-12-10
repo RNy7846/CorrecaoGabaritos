@@ -15,7 +15,7 @@ const COORD_STEPS: Step[] = [
 const TEACHER_STEPS: Step[] = [
   { key: "gabarito", label: "Gabarito", hint: "Respostas corretas" },
   { key: "correcao", label: "Correção", hint: "Câmera ou fotos" },
-  { key: "notas", label: "Notas", hint: "Conferir e baixar planilha" },
+  { key: "notas", label: "Notas", hint: "Conferir e compartilhar" },
 ];
 
 export const stepsFor = (mode: Mode): Step[] => (mode === "professor" ? TEACHER_STEPS : COORD_STEPS);

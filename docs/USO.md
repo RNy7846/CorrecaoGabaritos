@@ -174,6 +174,12 @@ Nos cadernos por área, cada disciplina tem a sua nota (pela tabela da escola, c
 questões dela) ao lado da nota geral do caderno. Uma disciplina fica sem nota enquanto
 alguma questão dela estiver em revisão.
 
+**Compartilhar notas (PDF)** é o jeito mais rápido de mandar as notas: gera um PDF da turma escolhida
+(ou de todas) com o nome de cada estudante, a nota de cada disciplina, a nota geral, os acertos e quem
+ficou sem cartão ou com revisão pendente, além da média da turma. No celular abre o menu de
+compartilhar (WhatsApp, e-mail, Drive); no computador o PDF é baixado. As notas são as mesmas da tela
+e da planilha.
+
 Baixar planilha (Excel) gera uma aba por turma (com filtros, situação, acertos e nota de cada
 disciplina, nota geral e a resposta de cada questão), uma aba de resumo (com a média de cada
 disciplina por turma), o gabarito, com a disciplina de cada questão, e a tabela de notas (acertos e

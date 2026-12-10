@@ -31,8 +31,8 @@ O site tem dois modos, escolhidos em cada aparelho na primeira vez que ele é ab
   2. Correção: pela câmera (o app reconhece o cartão e tira a foto sozinho quando a folha inteira
      está enquadrada) ou enviando fotos. A leitura roda em segundo plano e só pede revisão quando há
      dúvida (marcação dupla ou fraca, rasura, QR ilegível, foto repetida).
-  3. Notas: conferência e planilha Excel (uma aba por turma e um resumo, com a nota de cada
-     disciplina do caderno e a nota geral) ou CSV, para entregar à coordenação.
+  3. Notas: conferência, PDF das notas para compartilhar (WhatsApp, e-mail) e planilha Excel (uma
+     aba por turma e um resumo, com a nota de cada disciplina do caderno e a nota geral) ou CSV.
 
 ## Publicação no GitHub Pages
 
@@ -78,6 +78,8 @@ npm test
 - `testes/camera.test.ts`: reconhecimento do cartão no modo câmera, na resolução do vídeo.
 - `testes/cadernos.test.ts`: cadernos por área, faixas de questões por disciplina, nota de cada
   disciplina, planilha e envio da divisão na folha da turma.
+- `testes/notasPdf.test.ts`: PDF das notas para compartilhar (colunas por disciplina, quebra de
+  página, prova avulsa).
 - `testes/folha.test.ts`: folha da turma (dados divididos em vários QR Codes, leitura de todos os
   códigos de uma página, recebimento no aparelho do professor) e código da máscara.
 - `testes/omr-benchmark.test.ts`: leitura completa sobre fotos simuladas. Só roda se as imagens

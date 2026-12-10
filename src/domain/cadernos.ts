@@ -31,9 +31,18 @@ const count = (s: Section) => s.to - s.from + 1;
 /** Quantidade de questões do caderno (a última questão usada). */
 export const totalQuestions = (s: Section[]) => s.reduce((a, x) => Math.max(a, Number(x.to) || 0), 0);
 
+/** Avaliações salvas na primeira versão dos cadernos guardavam só a quantidade de cada disciplina, em
+ *  sequência. Converte para intervalos. */
+export function normalizeSections(sections: Section[] | undefined): Section[] | undefined {
+  if (!sections?.length) return sections;
+  const old = sections as unknown as { name: string; from?: number; to?: number; count?: number }[];
+  if (old.every((s) => typeof s.from === "number" && typeof s.to === "number")) return sections;
+  return inSequence(old.map((s) => [s.name, Math.max(1, Number(s.count ?? (s.to ?? 0) - (s.from ?? 0) + 1) || 1)]));
+}
+
 /** Disciplinas na ordem em que aparecem no cartão, com a quantidade de questões de cada uma. */
 export function sectionRanges(sections: Section[] | undefined): SectionRange[] {
-  return [...(sections ?? [])].sort((a, b) => a.from - b.from).map((s) => ({ ...s, count: count(s) }));
+  return [...(normalizeSections(sections) ?? [])].sort((a, b) => a.from - b.from).map((s) => ({ ...s, count: count(s) }));
 }
 
 /** Refaz os intervalos em sequência, na ordem da lista, mantendo a quantidade de cada disciplina. */

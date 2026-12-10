@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Eye, FileSpreadsheet, FileText, Pencil } from "lucide-react";
+import { Eye, FileSpreadsheet, FileText, Pencil, Share2 } from "lucide-react";
 import { db, getSettings, type Evaluation } from "../../db/db";
 import { buildCsv, buildXlsx, fileBase } from "../../domain/exportGrades";
 import { maxScore } from "../../domain/grading";
@@ -21,6 +21,9 @@ export default function GradesStep({ ev }: { ev: Evaluation }) {
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("name");
   const [edit, setEdit] = useState<ResultRow | null>(null);
+  const [sharing, setSharing] = useState(false);
+  // quando o navegador perde o "clique" enquanto o PDF é gerado, o arquivo fica pronto para um segundo toque
+  const [ready, setReady] = useState<File | null>(null);
   // recarrega quando qualquer dado relevante muda
   const rows = useLiveQuery(async () => {
     await Promise.all([db.scans.where("evaluationId").equals(ev.id).count(), db.overrides.where("evaluationId").equals(ev.id).count()]);
@@ -34,9 +37,40 @@ export default function GradesStep({ ev }: { ev: Evaluation }) {
   let shown = rows.filter((r) => filter === "all" || (filter === "override" ? !!r.grade?.override : r.situation === filter));
   if (sort === "score") shown = [...shown].sort((a, b) => (b.grade?.final ?? -1) - (a.grade?.final ?? -1));
 
+  const byClassNow = () => Promise.all(classes.filter((c) => classroomIds.includes(c.id)).map(async (c) => ({ name: c.name, rows: await loadResults(ev, c.id) })));
+  const share = async (file: File) => {
+    const data = { files: [file], title: `Notas - ${ev.title}` };
+    if (!navigator.canShare?.(data)) {
+      saveBlob(file, file.name);
+      t.ok("Este navegador não abre o menu de compartilhar. O PDF foi baixado.");
+      return;
+    }
+    try {
+      await navigator.share(data);
+      setReady(null);
+    } catch (e) {
+      const name = (e as { name?: string })?.name;
+      if (name === "AbortError") return setReady(null);
+      if (name === "NotAllowedError") return setReady(file);
+      throw e;
+    }
+  };
+  const sharePdf = async () => {
+    setSharing(true);
+    try {
+      const [{ renderGradesPdf }, byClass, settings] = await Promise.all([import("../../domain/gradesPdf"), byClassNow(), getSettings()]);
+      const blob = renderGradesPdf(ev, byClass, settings.schoolName).output("blob");
+      await share(new File([blob], `${fileBase(ev, classroomIds.length === 1 ? label : "")}.pdf`, { type: "application/pdf" }));
+    } catch (e) {
+      t.err(e);
+    } finally {
+      setSharing(false);
+    }
+  };
+
   const download = async (fmt: "xlsx" | "csv") => {
     try {
-      const byClass = await Promise.all(classes.filter((c) => classroomIds.includes(c.id)).map(async (c) => ({ name: c.name, rows: await loadResults(ev, c.id) })));
+      const byClass = await byClassNow();
       if (fmt === "xlsx") saveBlob(await buildXlsx(ev, byClass, (await getSettings()).schoolName), `${fileBase(ev, classroomIds.length === 1 ? label : "")}.xlsx`);
       else saveBlob(buildCsv(ev, byClass.flatMap((c) => c.rows)), `${fileBase(ev, classroomIds.length === 1 ? label : "")}.csv`);
     } catch (e) {
@@ -55,11 +89,15 @@ export default function GradesStep({ ev }: { ev: Evaluation }) {
       </div>
       <Card>
         <div className="flex flex-wrap items-center gap-3">
-          <Button icon={<FileSpreadsheet className="h-4 w-4" />} onClick={() => download("xlsx")} disabled={!rows.length}>Baixar planilha (Excel)</Button>
+          <Button icon={<Share2 className="h-4 w-4" />} onClick={sharePdf} loading={sharing} disabled={!rows.length}>Compartilhar notas (PDF)</Button>
+          <Button variant="secondary" icon={<FileSpreadsheet className="h-4 w-4" />} onClick={() => download("xlsx")} disabled={!rows.length}>Baixar planilha (Excel)</Button>
           <Button variant="secondary" icon={<FileText className="h-4 w-4" />} onClick={() => download("csv")} disabled={!rows.length}>Baixar CSV</Button>
           <div className="ml-auto">{select}</div>
         </div>
         <p className="mt-3 text-xs text-slate-500">
+          Compartilhar gera um PDF com as notas de {label} ({secs.length ? "nota de cada disciplina e nota geral" : "nota e acertos"} de cada estudante, e a média da turma) e abre o menu do
+          celular para mandar por WhatsApp, e-mail etc. No computador, o PDF é baixado.</p>
+        <p className="mt-1 text-xs text-slate-500">
           A planilha tem uma aba por turma (nº, matrícula, nome, acertos, erros, em branco, {secs.length ? "acertos e nota de cada disciplina, nota geral" : "nota"}, situação e a resposta de cada questão), com filtros,
           e uma aba de resumo com média, maior e menor nota{secs.length ? ", média de cada disciplina" : ""} e distribuição. Estudantes com pendência ficam destacados.
         </p>
@@ -101,6 +139,11 @@ export default function GradesStep({ ev }: { ev: Evaluation }) {
           </Table>
         )}
       </Card>
+      <Modal open={!!ready} onClose={() => setReady(null)} title="PDF das notas pronto"
+        footer={<><Button variant="secondary" onClick={() => { saveBlob(ready!, ready!.name); setReady(null); }}>Baixar</Button>
+          <Button icon={<Share2 className="h-4 w-4" />} onClick={() => ready && share(ready).catch((e) => t.err(e))}>Compartilhar</Button></>}>
+        <p className="text-sm text-slate-600">O PDF ficou pronto. Toque em Compartilhar para escolher o aplicativo.</p>
+      </Modal>
       {edit && <OverrideModal ev={ev} row={edit} onClose={() => setEdit(null)} />}
     </div>
   );
