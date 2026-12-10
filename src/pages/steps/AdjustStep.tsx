@@ -7,10 +7,12 @@ import { fmtDateTime } from "../../lib/format";
 import { addHistory, deleteEvaluation, purgePhotos } from "../../services/actions";
 import { Button, Card, useToast } from "../../components/ui";
 import { EvaluationFields, validateForm, type EvalForm } from "../EvaluationForm";
+import { useMode } from "../../components/mode";
 
 export default function AdjustStep({ ev }: { ev: Evaluation }) {
   const t = useToast();
   const nav = useNavigate();
+  const teacher = useMode() === "professor";
   const locked = (useLiveQuery(() => db.sheets.where("evaluationId").equals(ev.id).count(), [ev.id]) ?? 0) > 0;
   const [v, setV] = useState<EvalForm>({
     title: ev.title, subject: ev.subject ?? "", appliedOn: ev.appliedOn ?? "", numQuestions: ev.numQuestions, numAlternatives: ev.numAlternatives,
@@ -31,7 +33,7 @@ export default function AdjustStep({ ev }: { ev: Evaluation }) {
   };
   const duplicate = async () => {
     const id = newId();
-    await db.evaluations.add({ ...ev, id, title: `${ev.title} (cópia)`, createdAt: now(), archived: false, history: [{ at: now(), text: `Duplicada de "${ev.title}"` }] });
+    await db.evaluations.add({ ...ev, id, title: `${ev.title} (cópia)`, createdAt: now(), archived: false, sentAt: undefined, importedAt: undefined, history: [{ at: now(), text: `Duplicada de "${ev.title}"` }] });
     t.ok("Avaliação duplicada (com o mesmo gabarito).");
     nav(`/avaliacoes/${id}?aba=gabarito`);
   };
@@ -57,11 +59,11 @@ export default function AdjustStep({ ev }: { ev: Evaluation }) {
       </div>
       <Card title="Outras ações">
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" icon={<Copy className="h-4 w-4" />} onClick={duplicate}>Duplicar avaliação</Button>
+          {!teacher && <Button variant="secondary" icon={<Copy className="h-4 w-4" />} onClick={duplicate}>Duplicar avaliação</Button>}
           <Button variant="secondary" icon={<ImageOff className="h-4 w-4" />} onClick={photos}>Apagar fotos</Button>
           <Button variant="danger" icon={<Trash2 className="h-4 w-4" />} onClick={remove}>Excluir avaliação</Button>
         </div>
-        <p className="mt-2 text-xs text-slate-500">Duplicar serve para reaplicar a mesma prova ou mudar a quantidade de questões.</p>
+        {!teacher && <p className="mt-2 text-xs text-slate-500">Duplicar serve para reaplicar a mesma prova ou mudar a quantidade de questões.</p>}
       </Card>
       <Card title={<span className="flex items-center gap-2"><History className="h-4 w-4" /> Histórico</span>}>
         <ul className="max-h-80 space-y-1 overflow-auto text-sm text-slate-600">

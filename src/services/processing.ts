@@ -128,7 +128,7 @@ async function processOne(scan: Scan) {
     } else {
       const sheet = await db.sheets.where("token").equals(res.token).first();
       if (!sheet) {
-        Object.assign(patch, { status: "error", errorMessage: "Este cartão não foi gerado neste navegador. Se você trocou de computador, restaure o backup em Configurações." });
+        Object.assign(patch, { status: "error", errorMessage: "Cartão não encontrado neste aparelho. Receba o arquivo desta avaliação enviado pela coordenação (ou restaure o backup)." });
       } else if (sheet.evaluationId !== scan.evaluationId) {
         const other = await db.evaluations.get(sheet.evaluationId);
         Object.assign(patch, { status: "error", errorMessage: `Este cartão é de outra avaliação${other ? ` ("${other.title}")` : ""}.` });

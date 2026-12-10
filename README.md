@@ -11,15 +11,21 @@ apenas no computador de quem usa. Por isso o site pode ser hospedado no GitHub P
 
 ## Funcionamento
 
-São três menus: Avaliações, Turmas e Configurações. As turmas 1º, 2º e 3º ano (A, B e C) já vêm
-cadastradas. Cada avaliação tem quatro etapas:
+O site tem dois modos, escolhidos em cada aparelho na primeira vez que ele é aberto:
 
-1. Gabarito: respostas corretas (dá para digitar a sequência, por exemplo `ACEBDABCDE`).
-2. Cartões: PDF A4 com um cartão por estudante, com nome e QR Code.
-3. Correção: pela câmera (o app reconhece o cartão e tira a foto sozinho quando a folha inteira
-   está enquadrada) ou enviando arquivos de foto. A leitura roda em segundo plano e só pede revisão
-   quando há dúvida (marcação dupla ou fraca, rasura, QR ilegível, foto repetida).
-4. Notas: conferência e planilha Excel (uma aba por turma e um resumo) ou CSV.
+- Coordenação (menus Avaliações, Turmas e Configurações). As turmas 1º, 2º e 3º ano (A, B e C) já
+  vêm cadastradas. Cada avaliação tem três etapas:
+  1. Cartões: PDF A4 com um cartão por estudante, com nome e QR Code, para imprimir.
+  2. Gabarito (opcional): as respostas corretas, se a coordenação já tiver.
+  3. Envio: um arquivo pequeno com a avaliação, os estudantes e os códigos dos cartões, para mandar
+     ao professor (WhatsApp, e-mail ou pendrive). Pode ser um arquivo por turma.
+- Professor (menus Avaliações e Configurações). Recebe o arquivo da coordenação e segue três etapas:
+  1. Gabarito: respostas corretas, se não vieram no arquivo.
+  2. Correção: pela câmera (o app reconhece o cartão e tira a foto sozinho quando a folha inteira
+     está enquadrada) ou enviando fotos. A leitura roda em segundo plano e só pede revisão quando há
+     dúvida (marcação dupla ou fraca, rasura, QR ilegível, foto repetida).
+  3. Notas: conferência e planilha Excel (uma aba por turma e um resumo) ou CSV, para entregar à
+     coordenação.
 
 ## Publicação no GitHub Pages
 
@@ -63,6 +69,7 @@ npm test
   classificação das marcações e homografia.
 - `testes/planilha.test.ts`: planilha XLSX e CSV.
 - `testes/camera.test.ts`: reconhecimento do cartão no modo câmera, na resolução do vídeo.
+- `testes/pacote.test.ts`: arquivo da avaliação enviado da coordenação para o professor.
 - `testes/omr-benchmark.test.ts`: leitura completa sobre fotos simuladas. Só roda se as imagens
   existirem. Para gerá-las (precisa de Python 3):
 
@@ -101,8 +108,8 @@ testes/        testes (Vitest) e gerador de fotos simuladas (Python)
 - Um cartão só é reconhecido no navegador onde foi gerado ou depois de restaurar o backup.
 - Não use em janela anônima.
 - A câmera só funciona com o site aberto por https (o GitHub Pages já é) ou em localhost.
-- Celular e computador têm dados separados. Para corrigir pelo celular é preciso levar os dados
-  para ele pelo backup (veja o manual).
+- Cada aparelho tem os seus próprios dados. A coordenação passa as avaliações para o professor pelo
+  arquivo da avaliação; a planilha de notas volta para a coordenação como arquivo também.
 - Fotos HEIC do iPhone dependem do navegador. Prefira JPG (opção "Mais compatível" na câmera).
 - A sensibilidade da leitura foi calibrada com imagens simuladas. Só altere os valores em
   Configurações > Avançado depois de testar com fotos reais.

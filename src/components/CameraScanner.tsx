@@ -234,7 +234,7 @@ export default function CameraScanner({ ev, onClose }: { ev: Evaluation; onClose
     }
     if (!r.token) return show({ text: "Este QR Code não é de um cartão deste aplicativo.", tone: "bad" });
     const { sheet } = await lookup(r.token);
-    if (!sheet) return show({ text: "Cartão não encontrado neste navegador. Ele foi gerado em outro computador? Restaure o backup em Configurações.", tone: "bad" });
+    if (!sheet) return show({ text: "Cartão não encontrado neste aparelho. Receba o arquivo da avaliação enviado pela coordenação.", tone: "bad" });
     if (sheet.evaluationId !== ev.id) return show({ text: "Este cartão é de outra avaliação.", tone: "bad" });
     if (sheet.revokedAt) return show({ text: `Cartão cancelado de ${sheet.studentName} (foi emitida uma nova via).`, tone: "bad" });
     const name = sheet.studentName;

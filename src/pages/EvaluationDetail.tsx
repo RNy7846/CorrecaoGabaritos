@@ -4,12 +4,14 @@ import { ArrowLeft, ArrowRight, Settings2 } from "lucide-react";
 import { db } from "../db/db";
 import { fmtDate } from "../lib/format";
 import { Button, Spinner, cx } from "../components/ui";
-import { STEPS, StepBar, nextStep, stepDone, useCounts, type StepKey } from "../components/EvalSteps";
+import { StepBar, nextStep, stepDone, stepsFor, useCounts, type StepKey } from "../components/EvalSteps";
+import { useMode } from "../components/mode";
 import AnswerKeyStep from "./steps/AnswerKeyStep";
 import SheetsStep from "./steps/SheetsStep";
 import CorrectionStep from "./steps/CorrectionStep";
 import GradesStep from "./steps/GradesStep";
 import AdjustStep from "./steps/AdjustStep";
+import SendStep from "./steps/SendStep";
 
 export default function EvaluationDetail() {
   const { id } = useParams();
@@ -17,17 +19,20 @@ export default function EvaluationDetail() {
   const ev = useLiveQuery(() => db.evaluations.get(id!), [id]);
   const classes = useLiveQuery(() => db.classrooms.toArray(), []);
   const counts = useCounts(ev);
+  const mode = useMode();
+  const steps = stepsFor(mode);
   if (ev === undefined || !classes) return <Spinner />;
   if (!ev) return <p className="text-sm text-red-600">Avaliação não encontrada.</p>;
-  const tab = (sp.get("aba") as StepKey | "ajustes") || nextStep(counts);
+  const asked = sp.get("aba") as StepKey | "ajustes" | null;
+  const tab = asked === "ajustes" || steps.some((s) => s.key === asked) ? asked! : nextStep(steps, counts);
   const go = (k: string) => {
     const n = new URLSearchParams(sp);
     n.set("aba", k);
     setSp(n);
     window.scrollTo({ top: 0 });
   };
-  const idx = STEPS.findIndex((s) => s.key === tab);
-  const next = idx >= 0 && idx < STEPS.length - 1 ? STEPS[idx + 1] : null;
+  const idx = steps.findIndex((s) => s.key === tab);
+  const next = idx >= 0 && idx < steps.length - 1 ? steps[idx + 1] : null;
   const names = ev.classroomIds.map((cid) => classes.find((c) => c.id === cid)?.name).filter(Boolean).join(", ");
 
   return (
@@ -44,13 +49,14 @@ export default function EvaluationDetail() {
           <Settings2 className="h-4 w-4" /> Ajustes
         </button>
       </div>
-      <StepBar counts={counts} current={tab === "ajustes" ? undefined : tab} onSelect={go} />
+      <StepBar steps={steps} counts={counts} current={tab === "ajustes" ? undefined : tab} onSelect={go} />
       {tab === "gabarito" && <AnswerKeyStep ev={ev} />}
       {tab === "cartoes" && <SheetsStep ev={ev} />}
       {tab === "correcao" && <CorrectionStep ev={ev} />}
       {tab === "notas" && <GradesStep ev={ev} />}
+      {tab === "envio" && <SendStep ev={ev} />}
       {tab === "ajustes" && <AdjustStep ev={ev} />}
-      {next && stepDone(tab as StepKey, counts) && (
+      {next && (stepDone(tab as StepKey, counts) || steps[idx]?.optional) && (
         <div className="mt-6 flex justify-end">
           <Button onClick={() => go(next.key)}>Próxima etapa: {next.label} <ArrowRight className="h-4 w-4" /></Button>
         </div>

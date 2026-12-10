@@ -2,19 +2,26 @@ import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Check } from "lucide-react";
-import { db, type Evaluation } from "../db/db";
+import { db, type Evaluation, type Mode } from "../db/db";
 import { Select, cx } from "./ui";
 
-export type StepKey = "gabarito" | "cartoes" | "correcao" | "notas";
+export type StepKey = "gabarito" | "cartoes" | "correcao" | "notas" | "envio";
+export type Step = { key: StepKey; label: string; hint: string; optional?: boolean };
 
-export const STEPS: { key: StepKey; label: string; hint: string }[] = [
-  { key: "gabarito", label: "Gabarito", hint: "Respostas corretas" },
+const COORD_STEPS: Step[] = [
   { key: "cartoes", label: "Cartões", hint: "Gerar e imprimir" },
-  { key: "correcao", label: "Correção", hint: "Enviar fotos e revisar" },
+  { key: "gabarito", label: "Gabarito", hint: "Opcional", optional: true },
+  { key: "envio", label: "Envio", hint: "Arquivo para o professor" },
+];
+const TEACHER_STEPS: Step[] = [
+  { key: "gabarito", label: "Gabarito", hint: "Respostas corretas" },
+  { key: "correcao", label: "Correção", hint: "Câmera ou fotos" },
   { key: "notas", label: "Notas", hint: "Conferir e baixar planilha" },
 ];
 
-export type Counts = { hasKey: boolean; sheets: number; scans: number; queued: number; attention: number; corrected: number };
+export const stepsFor = (mode: Mode): Step[] => (mode === "professor" ? TEACHER_STEPS : COORD_STEPS);
+
+export type Counts = { hasKey: boolean; sent: boolean; sheets: number; scans: number; queued: number; attention: number; corrected: number };
 
 export async function countsFor(ev: Evaluation): Promise<Counts> {
   const [sheets, scans] = await Promise.all([
@@ -24,6 +31,7 @@ export async function countsFor(ev: Evaluation): Promise<Counts> {
   const by = (...st: string[]) => scans.filter((s) => st.includes(s.status)).length;
   return {
     hasKey: !!ev.key,
+    sent: !!ev.sentAt,
     sheets,
     scans: scans.filter((s) => !["discarded", "superseded"].includes(s.status)).length,
     queued: by("queued", "processing"),
@@ -43,27 +51,29 @@ export function stepDone(key: StepKey, c?: Counts): boolean {
       return c.hasKey;
     case "cartoes":
       return c.sheets > 0;
+    case "envio":
+      return c.sent;
     case "correcao":
     case "notas":
       return c.scans > 0 && c.queued === 0 && c.attention === 0 && (key === "correcao" || c.hasKey);
   }
 }
 
-export function nextStep(c?: Counts): StepKey {
-  return STEPS.find((s) => !stepDone(s.key, c))?.key ?? "notas";
+export function nextStep(steps: Step[], c?: Counts): StepKey {
+  return steps.find((s) => !s.optional && !stepDone(s.key, c))?.key ?? steps[steps.length - 1].key;
 }
 
-export function StepBar({ counts, current, onSelect, compact }: { counts?: Counts; current?: StepKey; onSelect?: (k: StepKey) => void; compact?: boolean }) {
+export function StepBar({ steps, counts, current, onSelect, compact }: { steps: Step[]; counts?: Counts; current?: StepKey; onSelect?: (k: StepKey) => void; compact?: boolean }) {
   if (compact) {
     return (
       <div className="flex items-center gap-1" aria-label="Etapas">
-        {STEPS.map((s) => <div key={s.key} title={s.label} className={cx("h-1.5 flex-1 rounded-full", stepDone(s.key, counts) ? "bg-emerald-500" : "bg-slate-200")} />)}
+        {steps.map((s) => <div key={s.key} title={s.label} className={cx("h-1.5 flex-1 rounded-full", stepDone(s.key, counts) ? "bg-emerald-500" : "bg-slate-200")} />)}
       </div>
     );
   }
   return (
-    <nav className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Etapas da avaliação">
-      {STEPS.map((s, i) => {
+    <nav className="mb-6 grid gap-2 sm:grid-cols-3" aria-label="Etapas da avaliação">
+      {steps.map((s, i) => {
         const done = stepDone(s.key, counts);
         const active = current === s.key;
         return (

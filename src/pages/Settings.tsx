@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Download, HardDrive, ImageOff, Save, Upload } from "lucide-react";
-import { DEFAULT_OMR, db, type OMRParams } from "../db/db";
+import { DEFAULT_OMR, MODE_LABEL, db, type OMRParams } from "../db/db";
+import { ModeOptions, setMode } from "../components/mode";
 import { fmtDateTime } from "../lib/format";
 import { exportBackup, importBackup, storageEstimate } from "../services/backup";
 import { purgePhotos } from "../services/actions";
@@ -50,6 +51,11 @@ export default function SettingsPage() {
       <div className="space-y-6">
         <Card title="Escola" actions={<Button icon={<Save className="h-4 w-4" />} onClick={() => run("school", async () => { await db.settings.update("app", { schoolName: school.trim() }); t.ok("Salvo."); })}>Salvar</Button>}>
           <Field label="Nome da escola (aparece nos cartões)"><Input value={school} onChange={(e) => setSchool(e.target.value)} placeholder="Ex.: EEM Professor Fulano" /></Field>
+        </Card>
+
+        <Card title="Modo de uso">
+          <p className="mb-4 text-sm text-slate-600">Este aparelho está no modo <b>{MODE_LABEL[settings.mode ?? "coordenacao"]}</b>. Trocar o modo só muda os menus e as etapas; nenhum dado é apagado.</p>
+          <ModeOptions current={settings.mode} busy={busy === "mode"} onPick={(m) => m !== settings.mode && run("mode", async () => { await setMode(m); t.ok(`Modo ${MODE_LABEL[m]} ativado.`); })} />
         </Card>
 
         <Card title={<span className="flex items-center gap-2"><HardDrive className="h-4 w-4" /> Backup dos dados</span>}>

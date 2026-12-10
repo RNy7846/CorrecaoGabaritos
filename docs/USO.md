@@ -1,7 +1,19 @@
 # Manual de uso
 
-O aplicativo tem três menus: Avaliações, Turmas e Configurações. Tudo fica salvo no navegador deste
-computador, então faça backup de vez em quando (item 8).
+O mesmo site tem dois modos, um para cada parte do trabalho:
+
+- **Coordenação:** cadastra as turmas, cria as avaliações, imprime os cartões dos estudantes e envia
+  o arquivo de cada avaliação para o professor.
+- **Professor:** recebe esse arquivo, corrige os cartões (pela câmera ou por fotos) e baixa a
+  planilha de notas para entregar.
+
+Na primeira vez que o site é aberto num aparelho, ele pergunta qual é o modo. Dá para trocar depois
+em Configurações > Modo de uso, sem perder nada.
+
+Os dados ficam só no aparelho (no navegador) onde foram criados. O que liga a coordenação ao professor
+é o arquivo da avaliação. Faça backup de vez em quando (item 11).
+
+# Coordenação
 
 ## 1. Cadastrar os estudantes
 
@@ -16,27 +28,55 @@ As turmas 1º A, 1º B, 1º C, 2º A, 2º B, 2º C, 3º A, 3º B e 3º C já exi
 
 ## 2. Criar a avaliação
 
-Em Avaliações > Nova avaliação, informe nome, turma(s), quantidade de questões e de alternativas.
-O padrão é nota de 0 a 10 com uma casa decimal. Outra escala, arredondamento, questões anuladas e
+Em Avaliações > Nova avaliação, informe nome, disciplina, turma(s), quantidade de questões e de
+alternativas. O padrão é nota de 0 a 10 com uma casa decimal. Outra escala, arredondamento e
 instruções extras ficam em Opções avançadas.
 
-## 3. Etapa 1: Gabarito
-
-Clique na alternativa certa de cada questão ou digite a sequência (por exemplo `ACEBDABCDE`) em
-Preenchimento rápido e clique em Aplicar. Ctrl+clique aceita mais de uma resposta. Também é possível
-mudar o valor de uma questão ou anulá-la. Clique em Salvar gabarito. Se o gabarito for alterado
-depois, as notas são recalculadas.
-
-## 4. Etapa 2: Cartões
+## 3. Etapa Cartões
 
 Clique em Gerar cartões e depois em Baixar PDF para imprimir. Imprima em A4, tamanho real (100%).
 
 Oriente os estudantes a pintar a bolha inteira com caneta azul ou preta (ou lápis escuro), uma por
 questão, sem dobrar o cartão e sem riscar os quadrados pretos nem o QR Code.
 
-Se um cartão se perder, use Nova via. O cartão antigo deixa de valer.
+Se um cartão se perder, use Nova via. O cartão antigo deixa de valer (e o arquivo do professor precisa
+ser enviado de novo, veja o item 5).
 
-## 5. Etapa 3: Correção
+## 4. Etapa Gabarito (opcional)
+
+Se a coordenação já tiver as respostas corretas, pode cadastrá-las aqui para irem junto no arquivo.
+Se não, o professor cadastra no aparelho dele. O jeito de preencher está no item 7.
+
+## 5. Etapa Envio
+
+Gera o arquivo da avaliação para o professor (um arquivo `.json` pequeno).
+
+- Escolha a turma no seletor quando cada turma tiver um professor diferente, ou "Todas" para mandar
+  tudo num arquivo só.
+- Clique em Baixar arquivo para o professor e mande o arquivo pelo WhatsApp, e-mail ou pendrive. No
+  celular aparece também o botão Compartilhar.
+- O arquivo leva os nomes dos estudantes e os códigos dos cartões (sem fotos e sem notas). Envie só
+  para o professor responsável.
+- Se depois do envio forem gerados cartões novos ou uma nova via, gere e envie o arquivo de novo. O
+  professor só precisa recebê-lo outra vez; as correções dele continuam lá.
+
+# Professor
+
+## 6. Receber a avaliação
+
+Abra o site (no computador ou no celular), escolha o modo Professor e clique em Receber avaliação.
+Escolha o arquivo que a coordenação mandou. A avaliação aparece na lista, com as turmas e os
+estudantes. Receber outro arquivo da mesma avaliação (de outra turma, por exemplo) junta tudo na
+mesma avaliação.
+
+## 7. Etapa Gabarito
+
+Se o gabarito não veio no arquivo, cadastre aqui. Clique na alternativa certa de cada questão ou
+digite a sequência (por exemplo `ACEBDABCDE`) em Preenchimento rápido e clique em Aplicar.
+Ctrl+clique aceita mais de uma resposta. Também é possível mudar o valor de uma questão ou anulá-la.
+Clique em Salvar gabarito. Se o gabarito for alterado depois, as notas são recalculadas.
+
+## 8. Etapa Correção
 
 Há duas formas de enviar os cartões.
 
@@ -54,12 +94,13 @@ da câmera:
 - A lista ao lado (no celular, no botão com os números) mostra os cartões já fotografados, com a
   situação de cada um, e os estudantes que ainda faltam.
 - No celular aparecem também os botões de lanterna e de trocar de câmera, quando o aparelho permite.
+- Se aparecer "Cartão não encontrado neste aparelho", o cartão é de uma turma ou avaliação cujo
+  arquivo ainda não foi recebido.
 
 A câmera só funciona com o site aberto pelo endereço https (como o do GitHub Pages).
 
-**Por arquivo.** Fotografe cada cartão com o celular: folha inteira, com os 4 quadrados pretos
-aparecendo, de frente e sem sombra forte. Passe as fotos para o computador e arraste para a área de
-envio (também aceita PDF escaneado).
+**Por arquivo.** Fotografe cada cartão: folha inteira, com os 4 quadrados pretos aparecendo, de frente
+e sem sombra forte. Arraste as fotos para a área de envio (também aceita PDF escaneado).
 
 Nos dois casos a correção roda sozinha e você pode continuar usando o app.
 
@@ -73,36 +114,31 @@ A lista mostra o que precisa da sua atenção:
 - Erro: a mensagem explica o motivo (por exemplo, cartão de outra avaliação ou foto sem os quadrados).
   Tente de novo ou envie outra foto.
 
-## 6. Etapa 4: Notas
+## 9. Etapa Notas
 
 Mostra a nota de cada estudante, a média, a maior e a menor nota. Para mudar uma nota (por exemplo,
 depois de um recurso), clique no lápis e escreva o motivo. A nota calculada fica guardada no histórico.
 
 Baixar planilha (Excel) gera uma aba por turma (com filtros, situação e a resposta de cada questão),
-uma aba de resumo e o gabarito. Também há a opção CSV.
+uma aba de resumo e o gabarito. Também há a opção CSV. É essa planilha que vai para a coordenação.
 
-## 7. Ajustes da avaliação
+# Para os dois modos
 
-O botão Ajustes, no canto superior direito, permite editar os dados, duplicar a avaliação (para
-reaplicar a prova), apagar as fotos, excluir a avaliação e ver o histórico de alterações.
+## 10. Ajustes da avaliação
 
-## 8. Backup
+O botão Ajustes, no canto superior direito, permite editar os dados, apagar as fotos, excluir a
+avaliação e ver o histórico de alterações. Na coordenação há também Duplicar avaliação, para
+reaplicar a prova.
 
-Em Configurações > Baixar backup completo, o app gera um arquivo .zip com tudo. Guarde em um pendrive
-ou no Google Drive, por exemplo. Para usar em outro computador ou recuperar os dados, use Restaurar
-backup. O app avisa quando o último backup tiver mais de 14 dias.
+## 11. Backup
 
-## 9. Usar no celular
+Em Configurações > Baixar backup completo, o app gera um arquivo .zip com tudo o que está no aparelho.
+Guarde em um pendrive ou no Google Drive, por exemplo. Para recuperar os dados ou passar para outro
+aparelho, use Restaurar backup (isso substitui os dados do aparelho). O app avisa quando o último
+backup tiver mais de 14 dias.
 
-O site também funciona no navegador do celular, mas cada aparelho tem os seus próprios dados. Para
-corrigir pelo celular, as avaliações e os cartões precisam estar nele: gere o backup no computador e
-use Restaurar backup no celular (ou faça tudo pelo celular). Atenção: restaurar um backup substitui
-os dados do aparelho, então depois de corrigir no celular, leve o backup dele de volta para o
-computador antes de mexer em outra coisa por lá.
+## 12. Antes de usar numa prova real
 
-Uma alternativa simples é usar uma webcam no próprio computador, apontada para a mesa.
-
-## 10. Antes de usar numa prova real
-
-Faça um teste: imprima 3 ou 4 cartões, preencha alguns com caneta e outros com lápis (incluindo uma
-marcação dupla e uma em branco), fotografe com o seu celular e confira o resultado na etapa Correção.
+Faça um teste: a coordenação imprime 3 ou 4 cartões e envia o arquivo; o professor preenche alguns
+com caneta e outros com lápis (incluindo uma marcação dupla e uma em branco), corrige pela câmera e
+confere o resultado.

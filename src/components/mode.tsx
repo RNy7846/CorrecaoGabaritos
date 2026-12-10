@@ -1,0 +1,58 @@
+import { createContext, useContext, useState } from "react";
+import { ClipboardList, School } from "lucide-react";
+import { db, type Mode } from "../db/db";
+import { cx } from "./ui";
+
+export const ModeContext = createContext<Mode>("coordenacao");
+export const useMode = () => useContext(ModeContext);
+
+export const MODE_INFO: Record<Mode, { title: string; text: string; icon: typeof School }> = {
+  coordenacao: {
+    title: "Coordenação",
+    text: "Cadastra as turmas, cria as avaliações, imprime os cartões dos estudantes e envia o arquivo de cada avaliação para o professor.",
+    icon: School,
+  },
+  professor: {
+    title: "Professor",
+    text: "Recebe o arquivo da avaliação enviado pela coordenação, corrige os cartões pela câmera ou por fotos e baixa a planilha de notas.",
+    icon: ClipboardList,
+  },
+};
+
+export async function setMode(mode: Mode) {
+  await db.settings.update("app", { mode });
+}
+
+export function ModeOptions({ current, onPick, busy }: { current?: Mode; onPick: (m: Mode) => void; busy?: boolean }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {(Object.keys(MODE_INFO) as Mode[]).map((m) => {
+        const info = MODE_INFO[m];
+        const active = current === m;
+        return (
+          <button key={m} disabled={busy} onClick={() => onPick(m)}
+            className={cx("flex flex-col items-start gap-2 rounded-xl border bg-white p-5 text-left shadow-sm transition disabled:opacity-60", active ? "border-blue-600 ring-1 ring-blue-600" : "border-slate-200 hover:border-blue-400")}>
+            <span className="flex items-center gap-2 text-base font-semibold text-slate-900"><info.icon className="h-5 w-5 text-blue-700" /> {info.title}</span>
+            <span className="text-sm text-slate-600">{info.text}</span>
+            {active && <span className="text-xs font-medium text-blue-700">Modo atual</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Primeira tela: cada aparelho escolhe se é da coordenação ou de um professor. */
+export function ChooseMode() {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center px-4 py-10">
+      <h1 className="text-2xl font-semibold text-slate-900">Gabaritos</h1>
+      <p className="mt-1 text-sm text-slate-600">Como este aparelho vai ser usado? Dá para trocar depois em Configurações.</p>
+      <div className="mt-6">
+        <ModeOptions busy={busy} onPick={async (m) => { setBusy(true); await setMode(m); }} />
+      </div>
+      <p className="mt-6 text-xs text-slate-500">Os dados ficam só neste aparelho. A coordenação passa as avaliações para o professor por um arquivo.</p>
+    </div>
+  );
+}

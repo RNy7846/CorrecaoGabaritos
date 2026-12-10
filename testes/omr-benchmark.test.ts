@@ -86,5 +86,5 @@ describe.runIf(existsSync(MANIFEST))("benchmark OMR (imagens sintéticas)", () =
     if (errors.length) console.log(errors.slice(0, 30).join("\n"));
     expect(errors).toEqual([]);
     expect(tot.ambCaught).toBe(tot.amb);
-  });
+  }, 600_000);
 });

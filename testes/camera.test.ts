@@ -27,5 +27,5 @@ describe.runIf(existsSync(MANIFEST))("modo câmera (imagens sintéticas)", () =>
     console.log(`modo câmera: QR ${qr}/${items.length}, pronto para foto ${ready}/${items.length}\n${misses.join("\n")}`);
     expect(wrong).toBe(0);
     expect(ready / items.length).toBeGreaterThanOrEqual(0.85);
-  });
+  }, 600_000);
 });

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import { Alert, Spinner, ToastProvider } from "./components/ui";
-import { ensureSetup, recoverInterrupted } from "./db/db";
+import { db, ensureSetup, recoverInterrupted } from "./db/db";
+import { ChooseMode, ModeContext } from "./components/mode";
 import { startProcessing } from "./services/processing";
 import Home from "./pages/Home";
 import Classrooms from "./pages/Classrooms";
@@ -26,7 +28,8 @@ export default function App() {
         setReady("error");
       });
   }, []);
-  if (ready === "loading") return <Spinner />;
+  const settings = useLiveQuery(() => (ready === "ok" ? db.settings.get("app") : undefined), [ready]);
+  if (ready === "loading" || (ready === "ok" && !settings)) return <Spinner />;
   if (ready === "error")
     return (
       <div className="mx-auto mt-20 max-w-lg p-4">
@@ -35,7 +38,9 @@ export default function App() {
         </Alert>
       </div>
     );
+  if (!settings!.mode) return <ChooseMode />;
   return (
+    <ModeContext.Provider value={settings!.mode}>
     <HashRouter>
       <ToastProvider>
         <Routes>
@@ -52,5 +57,6 @@ export default function App() {
         </Routes>
       </ToastProvider>
     </HashRouter>
+    </ModeContext.Provider>
   );
 }
