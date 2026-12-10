@@ -2,6 +2,7 @@
 import { jsPDF } from "jspdf";
 import * as L from "../omr/layout";
 import type { KeyItem } from "../db/db";
+import { sectionLegend } from "./cadernos";
 import { formatShortCode, qrMatrix, qrPayload } from "./qr";
 
 export type SheetPrint = {
@@ -17,6 +18,8 @@ export type SheetPrint = {
   shortCode: string;
   numQuestions: number;
   numAlternatives: number;
+  /** Faixa de questões de cada disciplina (caderno por área). */
+  sections?: { name: string; from: number; to: number }[];
   /** Máscara do gabarito: mesmo layout do cartão, com outro QR e as respostas certas pintadas. */
   mask?: { qrText: string; key: KeyItem[] | null };
 };
@@ -40,7 +43,7 @@ export type CoverPrint = {
 
 export type PdfPage = ({ kind?: "card" } & SheetPrint) | CoverPrint;
 
-function fitText(doc: jsPDF, text: string, x: number, y: number, maxW: number, size: number, bold = false, minSize = 6.5) {
+function fitText(doc: jsPDF, text: string, x: number, y: number, maxW: number, size: number, bold = false, minSize = 6.5, align: "left" | "center" = "left") {
   doc.setFont("helvetica", bold ? "bold" : "normal");
   let s = size;
   doc.setFontSize(s);
@@ -50,7 +53,7 @@ function fitText(doc: jsPDF, text: string, x: number, y: number, maxW: number, s
   }
   let t = text;
   while (doc.getTextWidth(t) > maxW && t.length > 4) t = t.slice(0, -2) + "...";
-  doc.text(t, x, y);
+  doc.text(t, x, y, { align });
 }
 
 function fmtDate(iso?: string) {
@@ -247,6 +250,12 @@ function drawSheet(doc: jsPDF, d: SheetPrint) {
       const right = k.correct.split(",");
       for (const b of L.bubblesFor(lay, k.q)) if (right.includes(b.letter)) doc.circle(b.cx, b.cy, b.r * 0.92, "F");
     }
+  }
+
+  // Disciplinas do caderno, abaixo da grade
+  if (d.sections?.length) {
+    doc.setTextColor(0);
+    fitText(doc, sectionLegend(d.sections), L.PAGE_W / 2, L.PAGE_H - 19.5, 160, 7.5, true, 5.5, "center");
   }
 
   // Rodapé

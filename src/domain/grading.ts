@@ -1,12 +1,13 @@
 // Correção: comparação com o gabarito, pontuação, nota e arredondamento.
 import type { DetectedAnswer, Evaluation, KeyItem, Override } from "../db/db";
+import { keyFor, sectionRanges } from "./cadernos";
 
 export const ROUNDING_LABELS: Record<Evaluation["rounding"], string> = {
   half_up: "Normal (0,5 para cima)",
   half_even: "0,5 para o par",
   down: "Truncar",
   up: "Sempre para cima",
-  half_step: "Múltiplos de 0,5",
+  half_step: "Tabela da escola (0,5 mais próximo)",
 };
 
 const EPS = 1e-9;
@@ -105,15 +106,22 @@ export function answersMap(list: DetectedAnswer[] | undefined): Record<number, s
   return m;
 }
 
-export type StudentGrade = GradeCalc & { final: number | null; override?: Override; status: "ok" | "pending" | "no_key" };
+/** Nota de uma disciplina do caderno, na mesma escala da avaliação. */
+export type SectionGrade = { name: string; from: number; to: number; correct: number; total: number; points: number; maxPoints: number; score: number | null };
+export type StudentGrade = GradeCalc & { final: number | null; override?: Override; status: "ok" | "pending" | "no_key"; sections: SectionGrade[] };
 
 export function gradeFor(ev: Evaluation, answers: DetectedAnswer[] | undefined, override?: Override): StudentGrade {
   if (!ev.key) {
-    return { correct: 0, wrong: 0, blank: 0, multiple: 0, annulled: 0, pending: 0, points: 0, maxPoints: 0, computed: null, details: [], final: null, status: "no_key" };
+    return { correct: 0, wrong: 0, blank: 0, multiple: 0, annulled: 0, pending: 0, points: 0, maxPoints: 0, computed: null, details: [], final: null, status: "no_key", sections: [] };
   }
-  const c = scoreAnswers(answersMap(answers), ev.key, ev);
+  const map = answersMap(answers);
+  const c = scoreAnswers(map, ev.key, ev);
   const final = c.computed === null ? null : override ? override.score : c.computed;
-  return { ...c, final, override, status: c.pending > 0 ? "pending" : "ok" };
+  const sections = sectionRanges(ev.sections).map((r): SectionGrade => {
+    const s = scoreAnswers(map, keyFor(ev.key!, r), ev);
+    return { name: r.name, from: r.from, to: r.to, correct: s.correct, total: r.count, points: s.points, maxPoints: s.maxPoints, score: s.computed };
+  });
+  return { ...c, final, override, status: c.pending > 0 ? "pending" : "ok", sections };
 }
 
 export function maxScore(ev: Evaluation): number {

@@ -3,6 +3,7 @@
 // (ou abre o PDF) e o aparelho dele passa a reconhecer os cartões da turma.
 import type { Classroom, Evaluation, KeyItem, Sheet, Student } from "../db/db";
 import { LAYOUT_VERSION } from "../omr/layout";
+import { validateSections } from "./cadernos";
 
 export const COVER_VERSION = 1;
 /** Bytes de dados por QR. Com o cabeçalho, cabe num QR versão 13 (69 módulos). */
@@ -16,6 +17,8 @@ export type CoverData = {
   e: {
     id: string; t: string; s?: string; d?: string; i?: string;
     q: number; a: number; sm: Evaluation["scaleMode"]; sx: number; dc: number; r: Evaluation["rounding"]; ap: Evaluation["annulledPolicy"];
+    /** área do caderno e divisão das questões por disciplina */
+    ar?: string; sec?: [string, number, number][];
   };
   sc: string;
   c: { id: string; n: string };
@@ -36,6 +39,7 @@ export function coverData(ev: Evaluation, classroom: Pick<Classroom, "id" | "nam
     e: {
       id: ev.id, t: ev.title, s: ev.subject || undefined, d: ev.appliedOn || undefined, i: ev.instructions || undefined,
       q: ev.numQuestions, a: ev.numAlternatives, sm: ev.scaleMode, sx: ev.scaleMax, dc: ev.decimals, r: ev.rounding, ap: ev.annulledPolicy,
+      ar: ev.area || undefined, sec: ev.sections?.length ? ev.sections.map((s) => [s.name, s.from, s.to]) : undefined,
     },
     sc: school,
     c: { id: classroom.id.slice(0, 16), n: classroom.name },
@@ -199,6 +203,8 @@ export function planImport(d: CoverData, local: { classrooms: Classroom[]; evalu
   // cartão antigo do mesmo estudante (antes de uma nova via) deixa de valer
   const revoke = local.sheets.filter((s) => !s.revokedAt && studentsIn.has(s.studentId) && !incoming.has(s.token)).map((s) => s.id);
 
+  const secIn = Array.isArray(d.e.sec) ? d.e.sec.map(([name, from, to]) => ({ name: String(name), from: Number(from), to: Number(to) })) : undefined;
+  const sec = secIn && !validateSections(secIn, d.e.q) ? secIn : undefined;
   const key: KeyItem[] | null = d.k ? d.k.map(([correct, weight, annulled], i) => ({ q: i + 1, correct, weight, annulled: !!annulled })) : null;
   let evaluation: Evaluation;
   if (local.evaluation) {
@@ -207,11 +213,13 @@ export function planImport(d: CoverData, local: { classrooms: Classroom[]; evalu
       ...prev,
       classroomIds: prev.classroomIds.includes(classroomId) ? prev.classroomIds : [...prev.classroomIds, classroomId],
       key: prev.key ?? key,
+      // a divisão por disciplina vem sempre da coordenação
+      area: d.e.ar ?? prev.area, sections: sec ?? prev.sections,
       history: [...(prev.history ?? []), { at, text: prev.classroomIds.includes(classroomId) ? `Folha da turma ${d.c.n} lida de novo` : `Turma ${d.c.n} recebida pela folha da turma` }],
     };
   } else {
     evaluation = {
-      id: d.e.id, title: d.e.t, subject: d.e.s, appliedOn: d.e.d, instructions: d.e.i, numQuestions: d.e.q, numAlternatives: d.e.a,
+      id: d.e.id, title: d.e.t, subject: d.e.s, area: d.e.ar, sections: sec, appliedOn: d.e.d, instructions: d.e.i, numQuestions: d.e.q, numAlternatives: d.e.a,
       scaleMode: d.e.sm, scaleMax: d.e.sx, decimals: d.e.dc, rounding: d.e.r, annulledPolicy: d.e.ap,
       classroomIds: [classroomId], key, createdAt: at, importedAt: at, archived: false,
       history: [{ at, text: `Recebida pela folha da turma ${d.c.n}` }],

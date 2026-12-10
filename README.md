@@ -14,7 +14,12 @@ apenas no computador de quem usa. Por isso o site pode ser hospedado no GitHub P
 O site tem dois modos, escolhidos em cada aparelho na primeira vez que ele é aberto:
 
 - Coordenação (menus Avaliações, Turmas e Configurações). As turmas 1º, 2º e 3º ano (A, B e C) já
-  vêm cadastradas. Cada avaliação tem duas etapas:
+  vêm cadastradas. A avaliação começa pelo caderno de prova (Linguagens, Ciências Humanas,
+  Matemática ou Ciências da Natureza). A coordenação informa o intervalo de questões de cada
+  disciplina (a ordem muda de prova para prova); os intervalos ficam fixos depois que os cartões são
+  gerados. A nota segue a tabela da escola: acertos / questões x 10, arredondada para o 0,5 mais
+  próximo, por disciplina e no caderno inteiro.
+  Cada avaliação tem duas etapas:
   1. Gabarito (opcional): as respostas corretas, se a coordenação já tiver.
   2. Cartões: PDF A4 para imprimir. Cada turma começa pela folha da turma (QR Codes com a avaliação,
      os estudantes, os códigos dos cartões e o gabarito, comprimidos) e pela máscara do gabarito
@@ -26,8 +31,8 @@ O site tem dois modos, escolhidos em cada aparelho na primeira vez que ele é ab
   2. Correção: pela câmera (o app reconhece o cartão e tira a foto sozinho quando a folha inteira
      está enquadrada) ou enviando fotos. A leitura roda em segundo plano e só pede revisão quando há
      dúvida (marcação dupla ou fraca, rasura, QR ilegível, foto repetida).
-  3. Notas: conferência e planilha Excel (uma aba por turma e um resumo) ou CSV, para entregar à
-     coordenação.
+  3. Notas: conferência e planilha Excel (uma aba por turma e um resumo, com a nota de cada
+     disciplina do caderno e a nota geral) ou CSV, para entregar à coordenação.
 
 ## Publicação no GitHub Pages
 
@@ -71,6 +76,8 @@ npm test
   classificação das marcações e homografia.
 - `testes/planilha.test.ts`: planilha XLSX e CSV.
 - `testes/camera.test.ts`: reconhecimento do cartão no modo câmera, na resolução do vídeo.
+- `testes/cadernos.test.ts`: cadernos por área, faixas de questões por disciplina, nota de cada
+  disciplina, planilha e envio da divisão na folha da turma.
 - `testes/folha.test.ts`: folha da turma (dados divididos em vários QR Codes, leitura de todos os
   códigos de uma página, recebimento no aparelho do professor) e código da máscara.
 - `testes/omr-benchmark.test.ts`: leitura completa sobre fotos simuladas. Só roda se as imagens

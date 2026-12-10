@@ -51,7 +51,7 @@ export async function sheetsPdf(ev: Evaluation, sheets: Sheet[], opts: { withCov
   const card = (sh: Sheet): SheetPrint => ({
     school: s.schoolName, evaluationTitle: ev.title, subject: ev.subject, appliedOn: ev.appliedOn, instructions: ev.instructions,
     studentName: sh.studentName, registration: sh.registration, classroomName: sh.classroomName, token: sh.token,
-    shortCode: sh.shortCode, numQuestions: sh.numQuestions, numAlternatives: sh.numAlternatives,
+    shortCode: sh.shortCode, numQuestions: sh.numQuestions, numAlternatives: sh.numAlternatives, sections: ev.sections,
   });
   const pages: PdfPage[] = [];
   const classOrder = [...new Set(sheets.map((sh) => sh.classroomId))];

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ScanLine, Save } from "lucide-react";
 import { db, type Evaluation, type KeyItem } from "../../db/db";
 import { addHistory } from "../../services/actions";
 import { readImageOnce } from "../../services/processing";
 import { MASK_PREFIX, maskPayload, parseToken } from "../../domain/qr";
+import { sectionRanges } from "../../domain/cadernos";
 import { Alert, Button, Card, Field, Input, Table, cx, td, th, useToast } from "../../components/ui";
 
 type Row = { q: number; correct: string[]; weight: number; annulled: boolean };
@@ -59,6 +60,7 @@ export default function AnswerKeyStep({ ev }: { ev: Evaluation }) {
       setReading(false);
     }
   };
+  const starts = new Map(sectionRanges(ev.sections).map((r) => [r.from, r]));
   const missing = rows.filter((r) => !r.annulled && !r.correct.length).length;
   const total = useMemo(() => rows.filter((r) => !r.annulled).reduce((a, r) => a + (Number(r.weight) || 0), 0), [rows]);
 
@@ -96,7 +98,13 @@ export default function AnswerKeyStep({ ev }: { ev: Evaluation }) {
           <thead className="sticky top-0"><tr><th className={th}>Questão</th><th className={th}>Resposta correta</th><th className={th}>Valor</th><th className={th}>Anulada</th></tr></thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((r) => (
-              <tr key={r.q} className={r.annulled ? "bg-slate-50 opacity-70" : check.includes(r.q) ? "bg-amber-50" : ""}>
+              <Fragment key={r.q}>
+              {starts.has(r.q) && (
+                <tr className="bg-slate-100"><td colSpan={4} className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                  {starts.get(r.q)!.name} <span className="font-normal normal-case">(questões {starts.get(r.q)!.from} a {starts.get(r.q)!.to})</span>
+                </td></tr>
+              )}
+              <tr className={r.annulled ? "bg-slate-50 opacity-70" : check.includes(r.q) ? "bg-amber-50" : ""}>
                 <td className={td + " font-semibold tabular-nums"}>{String(r.q).padStart(2, "0")}</td>
                 <td className={td}>
                   <div className="flex gap-1">
@@ -109,6 +117,7 @@ export default function AnswerKeyStep({ ev }: { ev: Evaluation }) {
                 <td className={td + " w-28"}><Input type="number" step="0.25" min={0} className="py-1" value={r.weight} onChange={(x) => edit((rs) => rs.map((y) => (y.q === r.q ? { ...y, weight: Number(x.target.value) } : y)))} /></td>
                 <td className={td}><input type="checkbox" checked={r.annulled} onChange={(x) => edit((rs) => rs.map((y) => (y.q === r.q ? { ...y, annulled: x.target.checked } : y)))} aria-label={`Anular questão ${r.q}`} /></td>
               </tr>
+              </Fragment>
             ))}
           </tbody>
         </Table>

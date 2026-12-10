@@ -6,7 +6,7 @@ import { db, newId, now, type Evaluation } from "../../db/db";
 import { fmtDateTime } from "../../lib/format";
 import { addHistory, deleteEvaluation, purgePhotos } from "../../services/actions";
 import { Button, Card, useToast } from "../../components/ui";
-import { EvaluationFields, validateForm, type EvalForm } from "../EvaluationForm";
+import { EvaluationFields, formToEval, validateForm, type EvalForm } from "../EvaluationForm";
 import { useMode } from "../../components/mode";
 
 export default function AdjustStep({ ev }: { ev: Evaluation }) {
@@ -15,7 +15,7 @@ export default function AdjustStep({ ev }: { ev: Evaluation }) {
   const teacher = useMode() === "professor";
   const locked = (useLiveQuery(() => db.sheets.where("evaluationId").equals(ev.id).count(), [ev.id]) ?? 0) > 0;
   const [v, setV] = useState<EvalForm>({
-    title: ev.title, subject: ev.subject ?? "", appliedOn: ev.appliedOn ?? "", numQuestions: ev.numQuestions, numAlternatives: ev.numAlternatives,
+    title: ev.title, subject: ev.subject ?? "", area: ev.area ?? "", sections: ev.sections ?? [], appliedOn: ev.appliedOn ?? "", numQuestions: ev.numQuestions, numAlternatives: ev.numAlternatives,
     instructions: ev.instructions ?? "", scaleMode: ev.scaleMode, scaleMax: ev.scaleMax, decimals: ev.decimals, rounding: ev.rounding,
     annulledPolicy: ev.annulledPolicy, classroomIds: ev.classroomIds,
   });
@@ -23,11 +23,12 @@ export default function AdjustStep({ ev }: { ev: Evaluation }) {
 
   const save = async () => {
     const structural = v.numQuestions !== ev.numQuestions || v.numAlternatives !== ev.numAlternatives;
+    const fixedNow = locked || teacher;
+    const data = formToEval(v);
+    // a divisão por disciplina é da coordenação e fica fixa depois dos cartões
+    if (fixedNow) Object.assign(data, { area: ev.area, sections: ev.sections });
     if (structural && locked) return t.err(new Error("Os cartões já foram gerados; duplique a avaliação para mudar a estrutura."));
-    await db.evaluations.update(ev.id, {
-      ...v, title: v.title.trim(), subject: v.subject?.trim() || undefined, appliedOn: v.appliedOn || undefined, instructions: v.instructions?.trim() || undefined,
-      ...(structural ? { key: null } : {}),
-    });
+    await db.evaluations.update(ev.id, { ...data, ...(structural ? { key: null } : {}) });
     await addHistory(ev.id, "Configuração alterada");
     t.ok(structural ? "Configuração salva. Refaça o gabarito, pois a quantidade de questões mudou." : "Configuração salva. As notas foram recalculadas.");
   };
@@ -52,7 +53,7 @@ export default function AdjustStep({ ev }: { ev: Evaluation }) {
 
   return (
     <div className="space-y-6">
-      <EvaluationFields v={v} set={setV} locked={locked} />
+      <EvaluationFields v={v} set={setV} locked={locked} fixed={teacher} />
       <div className="flex items-center justify-end gap-3">
         {problem && <span className="text-xs text-slate-500">{problem}</span>}
         <Button icon={<Save className="h-4 w-4" />} onClick={save} disabled={!!problem}>Salvar alterações</Button>

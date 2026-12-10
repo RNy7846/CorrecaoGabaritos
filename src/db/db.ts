@@ -27,6 +27,11 @@ export type Evaluation = {
   id: string;
   title: string;
   subject?: string;
+  /** Área de conhecimento do caderno de prova (Linguagens, Ciências Humanas...). */
+  area?: string;
+  /** Intervalo de questões de cada disciplina (ex.: Língua Espanhola de 1 a 10, Língua Portuguesa de
+   *  11 a 25...). Definido pela coordenação; fica fixo depois que os cartões são gerados. */
+  sections?: { name: string; from: number; to: number }[];
   appliedOn?: string;
   numQuestions: number;
   numAlternatives: number;

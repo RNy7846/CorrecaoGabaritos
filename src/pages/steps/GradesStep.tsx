@@ -5,6 +5,7 @@ import { Eye, FileSpreadsheet, FileText, Pencil } from "lucide-react";
 import { db, getSettings, type Evaluation } from "../../db/db";
 import { buildCsv, buildXlsx, fileBase } from "../../domain/exportGrades";
 import { maxScore } from "../../domain/grading";
+import { sectionRanges } from "../../domain/cadernos";
 import { SITUATION_LABEL, loadResults, stats, type ResultRow } from "../../domain/results";
 import { fmtScore } from "../../lib/format";
 import { setOverride } from "../../services/actions";
@@ -29,6 +30,7 @@ export default function GradesStep({ ev }: { ev: Evaluation }) {
   if (loading || !rows) return <Spinner />;
   const st = stats(rows, ev);
   const dec = ev.decimals;
+  const secs = sectionRanges(ev.sections);
   let shown = rows.filter((r) => filter === "all" || (filter === "override" ? !!r.grade?.override : r.situation === filter));
   if (sort === "score") shown = [...shown].sort((a, b) => (b.grade?.final ?? -1) - (a.grade?.final ?? -1));
 
@@ -58,8 +60,8 @@ export default function GradesStep({ ev }: { ev: Evaluation }) {
           <div className="ml-auto">{select}</div>
         </div>
         <p className="mt-3 text-xs text-slate-500">
-          A planilha tem uma aba por turma (nº, matrícula, nome, acertos, erros, em branco, nota, situação e a resposta de cada questão), com filtros,
-          e uma aba de resumo com média, maior e menor nota e distribuição. Estudantes com pendência ficam destacados.
+          A planilha tem uma aba por turma (nº, matrícula, nome, acertos, erros, em branco, {secs.length ? "acertos e nota de cada disciplina, nota geral" : "nota"}, situação e a resposta de cada questão), com filtros,
+          e uma aba de resumo com média, maior e menor nota{secs.length ? ", média de cada disciplina" : ""} e distribuição. Estudantes com pendência ficam destacados.
         </p>
       </Card>
       <Card padded={false}
@@ -69,17 +71,23 @@ export default function GradesStep({ ev }: { ev: Evaluation }) {
         actions={<Select value={sort} onChange={(x) => setSort(x.target.value)} className="w-40 py-1.5"><option value="name">Ordenar: nome</option><option value="score">Ordenar: nota</option></Select>}>
         {!shown.length ? <Empty title={rows.length ? "Nenhum estudante neste filtro" : `Nenhum estudante em ${label}`} /> : (
           <Table>
-            <thead><tr><th className={th}>Estudante</th><th className={th + " text-right"}>Acertos</th><th className={th + " text-right"}>Erros</th><th className={th + " text-right"}>Em branco</th><th className={th + " text-right"}>Nota</th><th className={th}>Situação</th><th className={th}></th></tr></thead>
+            <thead><tr><th className={th}>Estudante</th><th className={th + " text-right"}>Acertos</th><th className={th + " text-right"}>Erros</th><th className={th + " text-right"}>Em branco</th>
+              {secs.map((s) => <th key={s.name} className={th + " text-right"} title={`Questões ${s.from} a ${s.to}`}>{s.name}<span className="block font-normal normal-case text-slate-400">{s.from} a {s.to}</span></th>)}
+              <th className={th + " text-right"}>{secs.length ? "Nota geral" : "Nota"}</th><th className={th}>Situação</th><th className={th}></th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {shown.map((r) => {
                 const g = r.grade;
                 const show = g && r.situation !== "no_key";
                 return (
                   <tr key={r.student.id} className={cx("hover:bg-slate-50", r.situation === "no_scan" && "bg-red-50/40", r.situation === "pending" && "bg-amber-50/60")}>
-                    <td className={td}>{r.student.fullName}<span className="block text-xs text-slate-500">{r.classroom.name}{r.student.registration ? ` · ${r.student.registration}` : ""}</span></td>
+                    <td className={td + (secs.length ? " min-w-[12rem]" : "")}>{r.student.fullName}<span className="block text-xs text-slate-500">{r.classroom.name}{r.student.registration ? ` · ${r.student.registration}` : ""}</span></td>
                     <td className={td + " text-right tabular-nums"}>{show ? g.correct : "-"}</td>
                     <td className={td + " text-right tabular-nums"}>{show ? g.wrong + g.multiple : "-"}</td>
                     <td className={td + " text-right tabular-nums"}>{show ? g.blank : "-"}</td>
+                    {secs.map((s, i) => {
+                      const x = show ? g.sections[i] : undefined;
+                      return <td key={s.name} className={td + " whitespace-nowrap text-right tabular-nums"} title={x ? `${x.correct} de ${x.total} acertos` : undefined}>{x ? <>{fmtScore(x.score, dec)} <span className="text-xs text-slate-400">({x.correct}/{x.total})</span></> : "-"}</td>;
+                    })}
                     <td className={td + " text-right text-base font-semibold tabular-nums"}>{fmtScore(g?.final, dec)}{g?.override && <span className="ml-1 text-[10px] font-normal text-violet-700" title={g.override.reason}>alterada</span>}</td>
                     <td className={td}><Badge tone={TONE[r.situation]}>{SITUATION_LABEL[r.situation]}</Badge></td>
                     <td className={td + " whitespace-nowrap text-right"}>

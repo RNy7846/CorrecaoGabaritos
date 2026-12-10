@@ -30,9 +30,43 @@ As turmas 1º A, 1º B, 1º C, 2º A, 2º B, 2º C, 3º A, 3º B e 3º C já exi
 
 ## 2. Criar a avaliação
 
-Em Avaliações > Nova avaliação, informe nome, disciplina, turma(s), quantidade de questões e de
-alternativas. O padrão é nota de 0 a 10 com uma casa decimal. Outra escala, arredondamento e
-instruções extras ficam em Opções avançadas.
+Em Avaliações > Nova avaliação, escolha primeiro o **caderno de prova**:
+
+| Caderno | Questões | Disciplinas (padrão da escola) |
+|---|---:|---|
+| Linguagens | 45 | Língua Portuguesa 15, Língua Espanhola 10, Língua Inglesa 10, Arte 5, Educação Física 5 |
+| Ciências Humanas | 45 | História 15, Geografia 15, Filosofia 7, Sociologia 8 |
+| Matemática | 30 | Matemática 30 |
+| Ciências da Natureza | 45 | Biologia 15, Física 15, Química 15 |
+
+As disciplinas vêm preenchidas com um intervalo inicial, mas a ordem muda de uma prova para outra (o
+caderno de Linguagens pode começar por Língua Portuguesa numa prova e por Língua Espanhola na
+seguinte, ou em outra escola). Por isso a coordenação informa, para cada disciplina, **da questão** e
+**até a questão**. Exemplo: Língua Espanhola de 1 a 10, Língua Portuguesa de 11 a 25, Língua Inglesa
+de 26 a 35, Arte de 36 a 40, Educação Física de 41 a 45.
+
+- As setas sobem ou descem uma disciplina e refazem os intervalos em sequência, mantendo a quantidade
+  de questões de cada uma. É o jeito mais rápido de trocar a ordem.
+- Os campos "da questão" e "até a questão" podem ser editados à vontade (por exemplo, para mudar a
+  quantidade de uma disciplina). O total de questões é a última questão usada.
+- Se dois intervalos se sobrepõem ou alguma questão fica sem disciplina, o app avisa qual é e não
+  deixa criar a avaliação até corrigir.
+- Adicionar disciplina e o X (remover) servem para cadernos diferentes do padrão.
+
+Para uma prova fora dos cadernos, escolha Prova avulsa e informe a quantidade de questões.
+
+Depois informe nome, turma(s) e a quantidade de alternativas.
+
+**Pontuação.** O padrão é a tabela de notas da escola: nota de 0 a 10 igual a acertos divididos pelo
+número de questões, vezes 10, arredondada para o 0,5 mais próximo (quando cai exatamente no meio, sobe).
+Assim, numa disciplina de 15 questões, 8 acertos valem 5,5; numa de 8 questões, 1 acerto vale 1,5;
+numa de 7 questões, 4 acertos valem 5,5; num caderno de 30 questões, 16 acertos valem 5,5. Cada
+disciplina do caderno tem a sua nota por essa regra, e a nota geral do caderno também. Outra escala,
+outro arredondamento e instruções extras ficam em Opções avançadas.
+
+Quando os cartões são gerados, os intervalos ficam fixos: ela sai impressa no rodapé de cada
+cartão e vai para o professor junto com a folha da turma. O professor vê a divisão, mas não altera.
+A redação não usa cartão-resposta e fica fora do app.
 
 ## 3. Etapa Gabarito (opcional)
 
@@ -136,8 +170,15 @@ A lista mostra o que precisa da sua atenção:
 Mostra a nota de cada estudante, a média, a maior e a menor nota. Para mudar uma nota (por exemplo,
 depois de um recurso), clique no lápis e escreva o motivo. A nota calculada fica guardada no histórico.
 
-Baixar planilha (Excel) gera uma aba por turma (com filtros, situação e a resposta de cada questão),
-uma aba de resumo e o gabarito. Também há a opção CSV. É essa planilha que vai para a coordenação.
+Nos cadernos por área, cada disciplina tem a sua nota (pela tabela da escola, contando só as
+questões dela) ao lado da nota geral do caderno. Uma disciplina fica sem nota enquanto
+alguma questão dela estiver em revisão.
+
+Baixar planilha (Excel) gera uma aba por turma (com filtros, situação, acertos e nota de cada
+disciplina, nota geral e a resposta de cada questão), uma aba de resumo (com a média de cada
+disciplina por turma), o gabarito, com a disciplina de cada questão, e a tabela de notas (acertos e
+nota para o tamanho de cada disciplina), para conferência. Também há a opção CSV. É essa
+planilha que vai para a coordenação.
 
 # Para os dois modos
 
